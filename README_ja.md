@@ -1,5 +1,7 @@
 # Bigger Stacks Long
 
+<img src="src/main/resources/BiggerStacksLong.png" width="128" alt="">
+
 Minecraft Forge 1.20.1用の、PORTB氏の[Bigger Stacks](https://codeberg.org/PORTB/BiggerStacks)の**非公式フォーク**です。
 本家の上限は1,073,741,823個ですが、このフォークは9,223,372,036,854,775,807個（longの最大値）まで重ねられます。
 不具合はPORTB氏ではなく、こちらへ報告してください。

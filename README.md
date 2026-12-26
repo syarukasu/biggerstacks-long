@@ -1,5 +1,7 @@
 # Bigger Stacks Long
 
+<img src="src/main/resources/BiggerStacksLong.png" width="128" alt="">
+
 [日本語](README_ja.md)
 
 An **unofficial fork** of [Bigger Stacks](https://codeberg.org/PORTB/BiggerStacks) by PORTB for Minecraft Forge 1.20.1.
