@@ -242,7 +242,7 @@ public final class SelfTest {
         check("2^ is no amount", false, LongAmounts.parse("2^").isPresent());
 
         long[] counts = {999, 1000, 1500, 9_999, 54_321, 999_999, 1_000_000, 3_000_000_000L, W, 99_999_999_999_999_999L, 999_999_999_999_999_999L, MAX};
-        check("short counts", "[999, 1K, 1.5K, 9.9K, 54K, 999K, 1M, 3B, 1B, 99Qa, 0.9Qi, 9.2Qi]",
+        check("short counts", "[999, 1K, 1.5K, 9.9K, 54K, 999K, 1M, 3G, 1G, 99P, 999P, 9.2E]",
                 java.util.Arrays.stream(counts).mapToObj(LongAmounts::shorten).toList().toString());
 
         ConfigTemplate template = ConfigTemplate.generateTemplate(StackSizes.templateOptions(MAX, 16, 1L << 33));
