@@ -8,7 +8,10 @@
 package portb.biggerstacks.longstack;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.ToLongBiFunction;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -20,11 +23,15 @@ import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.DropperBlockEntity;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.SmokerBlockEntity;
 import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
@@ -42,8 +49,22 @@ public final class LongStorage {
     private static final Set<Class<?>> CONTAINERS = Set.of(
             Inventory.class, PlayerEnderChestContainer.class, SimpleContainer.class, CompoundContainer.class,
             ChestBlockEntity.class, TrappedChestBlockEntity.class, BarrelBlockEntity.class,
+            FurnaceBlockEntity.class, BlastFurnaceBlockEntity.class, SmokerBlockEntity.class,
             ShulkerBoxBlockEntity.class, HopperBlockEntity.class, DispenserBlockEntity.class,
             DropperBlockEntity.class, MinecartChest.class, MinecartHopper.class, ChestBoat.class);
+
+    /** Containers of other mods whose code is known to keep and drop the stacks themselves. */
+    private static final ClassValue<Boolean> KNOWN_CONTAINER = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return CONTAINERS.contains(type)
+                    || type.getName().startsWith("com.progwml6.ironchest.common.block.")
+                    && RandomizableContainerBlockEntity.class.isAssignableFrom(type);
+        }
+    };
+
+    /** Slots of other mods, by the compat classes: the limit for a stack, or -1 for a slot they do not know. */
+    private static final List<ToLongBiFunction<Slot, ItemStack>> SLOT_RULES = new CopyOnWriteArrayList<>();
 
     private static final Set<String> STORAGE_METHODS = Set.of(
             "getStackInSlot", "setStackInSlot", "insertItem", "extractItem", "getStackLimit", "serializeNBT", "deserializeNBT");
@@ -70,8 +91,12 @@ public final class LongStorage {
     private LongStorage() {
     }
 
+    public static void addSlotRule(ToLongBiFunction<Slot, ItemStack> rule) {
+        SLOT_RULES.add(rule);
+    }
+
     public static boolean isLong(Container container) {
-        return CONTAINERS.contains(container.getClass());
+        return KNOWN_CONTAINER.get(container.getClass());
     }
 
     public static boolean isLong(IItemHandler handler) {
@@ -97,6 +122,12 @@ public final class LongStorage {
         int visible = Math.min(slot.getMaxStackSize(stack), LongStacks.WINDOW);
         if (visible < LongStacks.WINDOW) {
             return visible;
+        }
+        for (ToLongBiFunction<Slot, ItemStack> rule : SLOT_RULES) {
+            long limit = rule.applyAsLong(slot, stack);
+            if (limit >= 0) {
+                return limit;
+            }
         }
         long limit = LongStacks.limit(stack);
         return limit > LongStacks.WINDOW && isLong(slot) ? limit : visible;

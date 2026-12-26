@@ -7,6 +7,7 @@
 
 package portb.biggerstacks.longstack;
 
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import portb.biggerstacks.util.ItemStackSizeHelper;
 
@@ -80,8 +81,49 @@ public final class LongStacks {
         setTotal(stack, total(stack) - amount);
     }
 
-    /** Like {@code ItemStack.split}, for any amount. */
+    /** Whether this stack only shows what a slot holds, see {@link StackData#view}. */
+    public static boolean isView(ItemStack stack) {
+        StackData data = access(stack).biggerstacks$getData();
+        return data != null && data.view;
+    }
+
+    /** A stack that shows an amount kept elsewhere as a number. */
+    public static ItemStack view(ItemStack one, long total) {
+        setTotal(one, total);
+        if (hasOverflow(one)) {
+            access(one).biggerstacks$getData().view = true;
+        }
+        return one;
+    }
+
+    /** Takes up to {@code amount} items out of a slot, whatever keeps them. The caller calls {@code onTake}. */
+    public static ItemStack take(Slot slot, long amount) {
+        ItemStack stack = slot.getItem();
+        if (!hasOverflow(stack)) {
+            return slot.remove((int) Math.min(amount, stack.getCount()));
+        }
+        ItemStack taken = copyWithTotal(stack, Math.min(amount, total(stack)));
+        shrink(stack, total(taken));
+        slot.set(stack.isEmpty() ? ItemStack.EMPTY : stack);
+        return taken;
+    }
+
+    /** Puts {@code amount} items into a slot that is empty or holds the same item, and has room for them. */
+    public static void put(Slot slot, ItemStack like, long amount) {
+        ItemStack stack = slot.getItem();
+        if (stack.isEmpty()) {
+            slot.setByPlayer(copyWithTotal(like, amount));
+        } else {
+            grow(stack, amount);
+            slot.setByPlayer(stack);
+        }
+    }
+
+    /** Like {@code ItemStack.split}, for any amount. Takes nothing from a {@link #isView view}. */
     public static ItemStack split(ItemStack stack, long amount) {
+        if (isView(stack)) {
+            return ItemStack.EMPTY;
+        }
         long taken = Math.min(amount, total(stack));
         if (taken <= 0) {
             return ItemStack.EMPTY;
@@ -116,6 +158,27 @@ public final class LongStacks {
         return data != null && data.overflow == 0 && data.origin == stack && data.originOverflow == overflow(stack);
     }
 
+    /** What a storage that copies the stacks it is given should keep instead of {@code old}. */
+    public static ItemStack copyToKeep(ItemStack old, ItemStack stack, Object owner) {
+        if (hasOverflow(stack)) {
+            ItemStack copy = copyWithTotal(stack, total(stack));
+            stored(stack, owner);
+            return copy;
+        }
+        ItemStack copy = stack.copy();
+        placed(old, copy, owner);
+        return copy;
+    }
+
+    /** Notes that a storage now has the items of this stack, though not the object itself. */
+    public static void stored(ItemStack stack, Object owner) {
+        StackData data = access(stack).biggerstacks$getData();
+        if (data != null) {
+            data.owner = owner;
+            data.placements++;
+        }
+    }
+
     /** Called when {@code stack} takes the place of {@code old} in a list, a menu's cursor or an item entity. */
     public static void placed(ItemStack old, ItemStack stack, Object owner) {
         if (old == stack) {
@@ -137,6 +200,7 @@ public final class LongStacks {
         }
         if (data != null && data.overflow > 0) {
             data.owner = owner;
+            data.view = false;
             data.placements++;
         }
     }

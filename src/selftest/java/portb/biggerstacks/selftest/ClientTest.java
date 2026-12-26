@@ -23,6 +23,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
@@ -51,6 +52,7 @@ final class ClientTest {
         }
         if (System.getProperty("biggerstacks.selftest.ae2only") != null) {
             steps.addAll(List.of(this::fill, this::openInventory));
+            blockSteps();
             ae2Steps();
             steps.add(minecraft::stop);
             return;
@@ -74,6 +76,7 @@ final class ClientTest {
                     () -> type("2^33"), () -> press("screen.stack64_taker.amount.save"), this::hover, this::take, this::taken));
             holdSteps();
         }
+        blockSteps();
         steps.add(() -> {
             LOGGER.info("CLIENT TEST done");
             minecraft.stop();
@@ -244,6 +247,70 @@ final class ClientTest {
         ae2Steps();
     }
 
+    /** The screens of blocks that hold long stacks: what the client shows and what a click does there. */
+    private void blockSteps() {
+        if (ModList.get().isLoaded("ae2")) {
+            steps.addAll(List.of(() -> onServer(ScreenSetup::placeInterface), () -> { }, () -> onServer(ScreenSetup::openInterface), () -> { }, () -> { }, () -> shot("interface"),
+                    () -> sameMenu("interface"), () -> clickItem(Items.COBBLESTONE, 1, ClickType.PICKUP), () -> { }, () -> sameMenu("interface, half taken"),
+                    () -> clickItem(Items.COBBLESTONE, 0, ClickType.PICKUP), () -> { }, () -> sameMenu("interface, put back"),
+                    () -> onServer(ScreenSetup::openStockAmount), () -> { }, () -> { }, () -> shot("stock_before"), () -> type("5000000000000"), () -> shot("stock_amount"),
+                    () -> pressFirst(), () -> { }, () -> onServer(player -> stockAmount.set(ScreenSetup.stockAmount(player))), () -> { },
+                    () -> check("stock amount set in the screen", 5_000_000_000_000L, stockAmount.get())));
+        }
+        if (ModList.get().isLoaded("mekanism")) {
+            steps.addAll(List.of(() -> onServer(player -> ScreenSetup.placeBlock(player, "mekanism:crusher")), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }, () -> { }, () -> shot("crusher"),
+                    () -> sameMenu("crusher"), () -> clickItem(Items.COBBLESTONE, 0, ClickType.QUICK_MOVE), () -> { }, () -> sameMenu("crusher, shift click"),
+                    () -> clickItem(Items.COBBLESTONE, 0, ClickType.QUICK_MOVE), () -> { }, () -> sameMenu("crusher, shift click back")));
+        }
+        steps.addAll(List.of(() -> onServer(player -> ScreenSetup.placeBlock(player, "minecraft:furnace")), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }, () -> shot("furnace"),
+                () -> sameMenu("furnace")));
+        if (ModList.get().isLoaded("ironchest")) {
+            steps.addAll(List.of(() -> onServer(player -> ScreenSetup.placeBlock(player, "ironchest:diamond_chest")), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }, () -> shot("diamond_chest"),
+                    () -> sameMenu("diamond chest")));
+        }
+    }
+
+    private void onServer(java.util.function.Consumer<ServerPlayer> action) {
+        minecraft.getSingleplayerServer().execute(() -> action.accept(serverPlayer()));
+    }
+
+    /** The first slot that is not the player's, or after it the player's, with this item. */
+    private void clickItem(Item item, int button, ClickType type) {
+        var menu = minecraft.player.containerMenu;
+        for (Slot slot : menu.slots) {
+            if (slot.getItem().is(item)) {
+                minecraft.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, button, type, minecraft.player);
+                return;
+            }
+        }
+        throw new IllegalStateException("no " + item);
+    }
+
+    private void pressFirst() {
+        for (GuiEventListener child : minecraft.screen.children()) {
+            if (child instanceof Button button && button.getMessage().getString().equals(appeng.core.localization.GuiText.Set.text().getString())) {
+                button.onPress();
+                return;
+            }
+        }
+        throw new IllegalStateException("no save button");
+    }
+
+    private void sameMenu(String what) {
+        var here = minecraft.player.containerMenu;
+        var there = serverPlayer().containerMenu;
+        check(what + ": the menu is open", true, here.containerId == there.containerId && here.containerId != 0);
+        StringBuilder client = new StringBuilder("cursor " + total(here.getCarried()));
+        StringBuilder server = new StringBuilder("cursor " + total(there.getCarried()));
+        for (int i = 0; i < there.slots.size(); i++) {
+            if (there.getSlot(i).hasItem()) {
+                server.append(", ").append(i).append(": ").append(total(there.getSlot(i).getItem()));
+                client.append(", ").append(i).append(": ").append(total(here.getSlot(i).getItem()));
+            }
+        }
+        check(what + ": client and server", server.toString(), client.toString());
+    }
+
     private void ae2Steps() {
         Runnable press = () -> mouse(true);
         Runnable release = () -> mouse(false);
@@ -353,6 +420,7 @@ final class ClientTest {
         }
     }
 
+    private final AtomicLong stockAmount = new AtomicLong();
     private final AtomicLong before = new AtomicLong();
 
     private void take() {

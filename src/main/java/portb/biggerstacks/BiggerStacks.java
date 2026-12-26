@@ -9,6 +9,7 @@ package portb.biggerstacks;
 
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig.Type;
@@ -24,6 +25,8 @@ import portb.biggerstacks.event.CommonForgeEvents;
 import portb.biggerstacks.event.CommonModEvents;
 import portb.biggerstacks.event.ServerEvents;
 import portb.biggerstacks.longstack.LostOverflow;
+import portb.biggerstacks.longstack.compat.Ae2Slots;
+import portb.biggerstacks.longstack.compat.MekanismSlots;
 import portb.biggerstacks.longstack.StackSizes;
 import portb.configlib.ConfigLib;
 import portb.configlib.IMCAPI;
@@ -45,6 +48,12 @@ public class BiggerStacks {
       FMLJavaModLoadingContext.get().getModEventBus().addListener(this::processIMC);
       ConfigLib.LOGGER = MyLoggerFactory.createMyLogger(LoggerFactory.getLogger(ConfigLib.class));
       StackSizes.install();
+      if (ModList.get().isLoaded("ae2")) {
+         Ae2Slots.register();
+      }
+      if (ModList.get().isLoaded("mekanism")) {
+         MekanismSlots.register();
+      }
       registerConfigs();
    }
 

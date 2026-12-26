@@ -43,6 +43,7 @@ dependencies {
 
     // Targets of the compat mixins, by Modrinth version id (Forge and Fabric builds share version numbers). Never bundled.
     compileOnly fg.deobf('maven.modrinth:ae2:QRpVsqDI') { transitive = false }
+    compileOnly fg.deobf('maven.modrinth:mekanism:uxe1WQp4') { transitive = false }
     compileOnly fg.deobf('maven.modrinth:refined-storage:ZITLFjjf') { transitive = false }
     compileOnly fg.deobf('maven.modrinth:sophisticated-core:3dXsmvqj') { transitive = false }
     compileOnly fg.deobf('maven.modrinth:modular-routers:3QDNtJUd') { transitive = false }
