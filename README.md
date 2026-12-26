@@ -49,7 +49,11 @@ Going back to upstream is possible, but every stack above 1,073,741,823 is cut d
 - Mekanism's bins keep their own capacity per tier, which its config sets.
 - A shift click on the output of a crafting table or stonecutter is one calculation, however many ingredients there are.
   Recipes that cannot be calculated stop after 2,304 crafts per click. JEI's shift click on "+" moves all at once, up to 1,073,741,823 per slot.
-- A shift click in an AE2 crafting terminal makes up to 1,024 items, as AE2 looks through the network for each of them.
+- A shift click in a crafting terminal of AE2, Mekanism's QIO, Tom's Storage or Integrated Terminals makes up to 1,024 items, as
+  they look through the network for each of them.
+- Crafting tables work with FastWorkbench, too.
+- Shift click, number keys and middle click in the creative inventory give as many items as the rules allow.
+- With number shortening turned off, counts from 1,000,000 on are still shortened: `1M`.
 - AE2 terminals store a long stack from the cursor or by shift click in one go.
 - If another mod empties the cursor or a slot of the player after it handled the window only, the rest is given back.
 - A mod that copies the contents of its `ItemStackHandler` when its block is broken drops at most the window. If you meet

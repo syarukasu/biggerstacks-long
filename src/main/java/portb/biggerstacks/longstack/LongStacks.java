@@ -170,6 +170,11 @@ public final class LongStacks {
         return copy;
     }
 
+    /** A copy with that count, or with all the item allows if int code asks for its largest stack. */
+    public static ItemStack full(ItemStack stack, int count) {
+        return count >= WINDOW && limit(stack) > WINDOW ? copyWithTotal(stack, limit(stack)) : stack.copyWithCount(count);
+    }
+
     /** Notes that a storage now has the items of this stack, though not the object itself. */
     public static void stored(ItemStack stack, Object owner) {
         StackData data = access(stack).biggerstacks$getData();

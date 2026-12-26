@@ -31,7 +31,8 @@ public abstract class ItemRendererMixin {
    private static final float LARGEST_SCALE = 2.0F / 3.0F;
 
    private static String getStringForBigStackCount(long count) {
-      return ClientConfig.enableNumberShortening.get() ? LongAmounts.shorten(count) : String.valueOf(count);
+      // More digits than that are too small to read.
+      return count >= 1_000_000 || ClientConfig.enableNumberShortening.get() ? LongAmounts.shorten(count) : String.valueOf(count);
    }
 
    /** One size for every count, whatever its digits: the largest that fits and keeps the font's pixels even. */

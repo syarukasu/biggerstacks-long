@@ -73,7 +73,7 @@ final class CraftTest {
         BlockPos next = at.relative(open);
         MachineTest.place(level, next, "ae2:creative_energy_cell");
         for (int i = 1; i <= 8; i++) {
-            MachineTest.place(level, next.relative(open, i), i <= 2 ? "ae2:256k_crafting_storage" : "ae2:crafting_accelerator");
+            MachineTest.place(level, next.relative(open, i), i <= 2 ? (net.minecraftforge.fml.ModList.get().isLoaded("insaneae") ? "insaneae:16p_crafting_storage" : "ae2:256k_crafting_storage") : "ae2:crafting_accelerator");
         }
         network.items.add(IN, STOCK);
     }

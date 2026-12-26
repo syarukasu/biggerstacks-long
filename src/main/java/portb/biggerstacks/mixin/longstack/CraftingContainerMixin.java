@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import portb.biggerstacks.longstack.CraftingGrid;
+import portb.biggerstacks.longstack.LongStacks;
 import portb.biggerstacks.longstack.LostOverflow;
 
 @Mixin(TransientCraftingContainer.class)
@@ -34,10 +35,15 @@ public abstract class CraftingContainerMixin implements CraftingGrid {
         return menu;
     }
 
-    /** Int code that puts something else into the grid only took care of the window. */
+    /** Int code that replaces a stack in the grid only took care of the window. */
     @Inject(method = "setItem", at = @At("HEAD"))
-    private void rememberReplaced(int slot, ItemStack stack, CallbackInfo ci) {
-        if (menu instanceof LostOverflow.Source source) {
+    private void keepOverflow(int slot, ItemStack stack, CallbackInfo ci) {
+        ItemStack old = items.get(slot);
+        if (old != stack && LongStacks.hasOverflow(old) && !LongStacks.hasOverflow(stack) && ItemStack.isSameItemSameTags(old, stack)) {
+            // An ingredient that comes back: what getCount() showed of the old stack is in the new one already.
+            LongStacks.grow(stack, LongStacks.overflow(old));
+            LongStacks.setTotal(old, old.getCount());
+        } else if (menu instanceof LostOverflow.Source source) {
             source.biggerstacks$remember(items.get(slot), stack, owner -> owner == items);
         }
     }

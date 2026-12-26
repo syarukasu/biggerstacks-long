@@ -44,7 +44,7 @@ public class ClientConfig {
          )
          .forEach(chatFormatting -> NUMBER_FORMATTING_COLOURS.put(chatFormatting.getName(), chatFormatting));
       builder.comment("Client configs");
-      enableNumberShortening = builder.comment("Enable number shortening. E.g. 1000000 becomes 1M.").define("Enable number shortening", true);
+      enableNumberShortening = builder.comment("Enable number shortening. E.g. 1000000 becomes 1M. If turned off, only counts from 1000000 on are shortened.").define("Enable number shortening", true);
       numberColour = builder.comment(
             "The colour of the exact count tooltip shown on items.",
             "Available colours (case insensitive):",

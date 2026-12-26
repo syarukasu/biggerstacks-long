@@ -52,6 +52,7 @@ final class ClientTest {
         }
         if (System.getProperty("biggerstacks.selftest.ae2only") != null) {
             steps.addAll(List.of(this::fill, this::openInventory));
+            creativeSteps();
             blockSteps();
             ae2Steps();
             steps.add(minecraft::stop);
@@ -77,6 +78,7 @@ final class ClientTest {
             holdSteps();
         }
         blockSteps();
+        creativeSteps();
         steps.add(() -> {
             LOGGER.info("CLIENT TEST done");
             minecraft.stop();
@@ -270,6 +272,32 @@ final class ClientTest {
         if (ModList.get().isLoaded("ironchest")) {
             steps.addAll(List.of(() -> onServer(player -> ScreenSetup.placeBlock(player, "ironchest:diamond_chest")), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }, () -> shot("diamond_chest"),
                     () -> sameMenu("diamond chest")));
+        }
+    }
+
+    /** What a player gets out of the creative inventory. */
+    private void creativeSteps() {
+        steps.addAll(List.of(() -> onServer(player -> {
+            player.closeContainer();
+            player.getInventory().clearContent();
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        }), () -> { }, () -> { }, () -> minecraft.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(minecraft.player, minecraft.player.connection.enabledFeatures(), false)), () -> { },
+                () -> creativeClick(0, 0, ClickType.QUICK_MOVE), () -> check("creative: a full stack on the cursor", Long.MAX_VALUE, total(minecraft.player.containerMenu.getCarried())),
+                () -> creativeClick(45, 0, ClickType.PICKUP), () -> creativeClick(1, 3, ClickType.SWAP), () -> { }, () -> { }, () -> shot("creative"),
+                () -> check("creative: placed in the hotbar", Long.MAX_VALUE, total(serverPlayer().getInventory().getItem(0))),
+                () -> check("creative: by number key", Long.MAX_VALUE, total(serverPlayer().getInventory().getItem(3))),
+                () -> minecraft.setScreen(null), () -> { }, () -> shot("creative_hotbar"),
+                () -> onServer(player -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)), () -> { }));
+    }
+
+    private void creativeClick(int index, int button, ClickType type) {
+        var screen = (net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) minecraft.screen;
+        try {
+            // slotClicked
+            net.minecraftforge.fml.util.ObfuscationReflectionHelper.findMethod(net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.class, "m_6597_",
+                    Slot.class, int.class, int.class, ClickType.class).invoke(screen, screen.getMenu().getSlot(index), index, button, type);
+        } catch (ReflectiveOperationException problem) {
+            throw new IllegalStateException(problem);
         }
     }
 

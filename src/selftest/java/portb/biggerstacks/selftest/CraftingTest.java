@@ -64,6 +64,14 @@ final class CraftingTest {
         if (ModList.get().isLoaded("jei")) {
             test.jei();
         }
+        // Terminals that craft one by one; loading them shows whether the limits for them still fit.
+        String[][] terminals = {{"mekanism", "mekanism.common.content.qio.QIOCraftingWindow"}, {"toms_storage", "com.tom.storagemod.tile.CraftingTerminalBlockEntity"},
+                {"integratedterminals", "org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientItemStackCraftingGridShiftClickOutput"}};
+        for (String[] terminal : terminals) {
+            if (ModList.get().isLoaded(terminal[0])) {
+                Class.forName(terminal[1]);
+            }
+        }
     }
 
     private void table() {
@@ -94,12 +102,29 @@ final class CraftingTest {
 
     private void put(int slot, Item item, long amount) {
         menu.getSlot(slot).set(of(new ItemStack(item), amount));
+        settle();
+    }
+
+    /** FastWorkbench looks for the recipe at the end of a tick. */
+    static void settle() {
+        if (ModList.get().isLoaded("fastbench")) {
+            try {
+                Method tick = Class.forName("dev.shadowsoffire.fastbench.util.SlotUpdateManager").getMethod("serverTick", TickEvent.ServerTickEvent.class);
+                TickEvent.ServerTickEvent event = new TickEvent.ServerTickEvent(TickEvent.Phase.END, () -> true, net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer());
+                for (int i = 0; i < 20; i++) {
+                    tick.invoke(null, event);
+                }
+            } catch (ReflectiveOperationException changed) {
+                throw new IllegalStateException(changed);
+            }
+        }
     }
 
     private void shiftClick(String name, int slot) {
         started = System.nanoTime();
         menu.clicked(slot, 0, ClickType.QUICK_MOVE, player);
         long ms = (System.nanoTime() - started) / 1_000_000;
+        settle();
         check(name + ": takes no time (" + ms + " ms)", true, ms < 3000);
     }
 
@@ -200,6 +225,7 @@ final class CraftingTest {
             put(1, Items.NETHER_STAR, BIG);
             put(2, Items.CLAY_BALL, BIG);
             menu.clicked(0, 0, ClickType.PICKUP, player);
+            settle();
             check("comes back: after one craft", BIG, all(Items.NETHER_STAR));
             shiftClick("comes back", 0);
             // The last ones can go on alone, by the other recipe.
@@ -262,6 +288,7 @@ final class CraftingTest {
     @SuppressWarnings("unchecked")
     private void place(Recipe<?> recipe, boolean most) {
         ((CraftingMenu) menu).handlePlacement(most, (CraftingRecipe) recipe, player);
+        settle();
     }
 
     private void stonecutter() {
@@ -302,7 +329,9 @@ final class CraftingTest {
                 List<Object> operations = new ArrayList<>();
                 int[][] from = {{20, 1}, {20, 2}, {20, 3}, {21, 5}, {21, 8}};
                 for (int[] move : from) {
-                    operations.add(operation.getConstructor(int.class, int.class).newInstance(move[0], move[1]));
+                    // Newer versions of JEI have a count, too.
+                    var constructor = operation.getConstructors()[0];
+                    operations.add(constructor.getParameterCount() == 2 ? constructor.newInstance(move[0], move[1]) : constructor.newInstance(move[0], move[1], 1));
                 }
                 String name = "JEI, " + amount + (sets ? ", sets" : "");
                 started = System.nanoTime();
@@ -310,6 +339,7 @@ final class CraftingTest {
                 MinecraftForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
                 long ms = (System.nanoTime() - started) / 1_000_000;
                 check(name + ": takes no time (" + ms + " ms)", true, ms < 3000);
+                settle();
                 check(name + ": planks", amount, all(Items.OAK_PLANKS));
                 check(name + ": sticks", 2 * amount + BIG, all(Items.STICK));
                 check(name + ": dirt", BIG, all(Items.DIRT));
