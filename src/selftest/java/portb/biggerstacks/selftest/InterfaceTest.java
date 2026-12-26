@@ -7,6 +7,7 @@ import static portb.biggerstacks.selftest.SelfTest.of;
 import static portb.biggerstacks.selftest.SelfTest.total;
 
 import appeng.api.stacks.AEItemKey;
+import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
 import appeng.blockentity.misc.InterfaceBlockEntity;
 import appeng.helpers.InterfaceLogic;
@@ -36,6 +37,7 @@ final class InterfaceTest {
     private final FakePlayer player;
     private final Ae2Test.Storage network = new Ae2Test.Storage();
     private InterfaceLogic logic;
+    private final AEKey chemical = chemical();
 
     InterfaceTest(ServerLevel level) {
         this.level = level;
@@ -83,6 +85,10 @@ final class InterfaceTest {
         level.destroyBlock(pos, true);
         check("ae2:interface: broken", 4 * W, MachineTest.dropped(level, pos, Items.COBBLESTONE));
 
+        if (chemical != null) {
+            chemicalAlone();
+        }
+
         // For later: an interface with power and a network.
         logic = ((InterfaceBlockEntity) MachineTest.place(level, pos, "ae2:interface")).getInterfaceLogic();
         MachineTest.place(level, pos.east(), "ae2:creative_energy_cell");
@@ -95,15 +101,64 @@ final class InterfaceTest {
         check("ae2:interface: has power", true, node != null && node.isPowered());
         node.getGrid().getStorageService().addGlobalStorageProvider(mounts -> mounts.mount(network));
         logic.getConfig().setStack(0, new GenericStack(ITEM, 5 * W + 3));
+        if (chemical != null) {
+            network.items.add(chemical, BIG);
+            logic.getConfig().setStack(5, new GenericStack(chemical, 1234));
+        }
     }
 
     void stocked() {
         check("ae2:interface: stocked from the network", 5 * W + 3, logic.getStorage().getAmount(0));
         check("ae2:interface: stocking keeps the total", 3 * BIG, network.items.get(ITEM) + stored());
+        if (chemical != null) {
+            check("appmek: chemical stocked", 1234L, logic.getStorage().getAmount(5));
+            check("appmek: chemical left in the network", BIG - 1234, network.items.get(chemical));
+        }
         logic.getConfig().clear();
     }
 
+    /** Applied Mekanistics' chemicals are no items: their amounts and slots have to stay as AE2 makes them. */
+    private void chemicalAlone() {
+        InterfaceBlockEntity be = (InterfaceBlockEntity) MachineTest.place(level, pos, "ae2:interface");
+        logic = be.getInterfaceLogic();
+        long capacity = logic.getStorage().getCapacity(chemical.getType());
+        check("appmek: capacity of a slot", capacity, logic.getStorage().getMaxAmount(chemical));
+        check("appmek: takes as much", capacity, logic.getStorage().insert(0, chemical, BIG, appeng.api.config.Actionable.MODULATE));
+        InterfaceMenu menu = new InterfaceMenu(InterfaceMenu.TYPE, 43, player.getInventory(), be);
+        int slot = MachineTest.slotOf(menu, s -> Ae2Slots.isStorage(s) && s.hasItem());
+        GenericStack shown = GenericStack.unwrapItemStack(menu.getSlot(slot).getItem());
+        check("appmek: shown in the menu", new GenericStack(chemical, capacity), shown);
+        player.containerMenu = menu;
+        for (net.minecraft.world.inventory.ClickType type : new net.minecraft.world.inventory.ClickType[]{
+                net.minecraft.world.inventory.ClickType.PICKUP, net.minecraft.world.inventory.ClickType.QUICK_MOVE, net.minecraft.world.inventory.ClickType.SWAP}) {
+            menu.clicked(slot, 0, type, player);
+        }
+        check("appmek: clicks leave it alone", capacity, logic.getStorage().getAmount(0));
+        check("appmek: and give nothing", true, player.getInventory().isEmpty() && menu.getCarried().isEmpty());
+        be.load(be.saveWithFullMetadata());
+        check("appmek: saved", capacity, logic.getStorage().getAmount(0));
+        logic.getStorage().clear();
+        level.removeBlock(pos, false);
+    }
+
+    private static AEKey chemical() {
+        if (!net.minecraftforge.fml.ModList.get().isLoaded("appmek")) {
+            return null;
+        }
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("#c", "appmek:chemical");
+        tag.putString("gasName", "mekanism:hydrogen");
+        tag.putLong("amount", 1);
+        tag.putByte("t", (byte) 0);
+        AEKey key = AEKey.fromTagGeneric(tag);
+        check("appmek: hydrogen", true, key != null);
+        return key;
+    }
+
     void emptied() {
+        if (chemical != null) {
+            check("appmek: chemical given back", BIG, network.items.get(chemical));
+        }
         check("ae2:interface: gave all back", 3 * BIG, network.items.get(ITEM));
         check("ae2:interface: is empty", 0L, stored());
         level.removeBlock(pos.east(), false);

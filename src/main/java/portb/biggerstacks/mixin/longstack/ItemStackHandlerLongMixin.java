@@ -34,11 +34,11 @@ public abstract class ItemStackHandlerLongMixin {
 
     @Inject(method = "insertItem", at = @At("HEAD"), cancellable = true)
     private void insertBeyondWindow(int slot, ItemStack stack, boolean simulate, CallbackInfoReturnable<ItemStack> cir) {
-        if (stack.isEmpty() || slot < 0 || slot >= stacks.size() || stacks.get(slot).getCount() < LongStacks.WINDOW) {
+        if (stack.isEmpty() || slot < 0 || slot >= stacks.size()) {
             return;
         }
         ItemStack existing = stacks.get(slot);
-        if (LongStorage.hasRoomBeyondWindow(existing, getStackLimit(slot, stack)) && LongStorage.isLong((ItemStackHandler) (Object) this)
+        if (LongStorage.hasRoomBeyondWindow(existing, stack.getCount(), getStackLimit(slot, stack)) && LongStorage.isLong((ItemStackHandler) (Object) this)
                 && LongStorage.canStack(existing, stack) && isItemValid(slot, stack)) {
             ItemStack rest = LongStorage.insertBeyondWindow(existing, stack, simulate);
             if (!simulate) {

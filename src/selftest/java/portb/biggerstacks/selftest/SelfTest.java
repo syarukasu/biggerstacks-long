@@ -162,7 +162,18 @@ public final class SelfTest {
         InterfaceTest test = new InterfaceTest(level);
         step(test::alone);
         after(event.getServer(), 60, test::connect, () -> after(event.getServer(), 200, test::stocked,
-                () -> after(event.getServer(), 200, test::emptied, () -> finish(event.getServer()))));
+                () -> after(event.getServer(), 200, test::emptied, () -> craft(event.getServer(), level))));
+    }
+
+    private void craft(MinecraftServer server, ServerLevel level) {
+        if (!ModList.get().isLoaded("mekanism")) {
+            finish(server);
+            return;
+        }
+        CraftTest test = new CraftTest(level);
+        step(test::build);
+        after(server, 60, test::order, () -> after(server, 60, test::submit, () -> after(server, 500, test::look,
+                () -> after(server, 1, test::crush, () -> after(server, 60, test::done, () -> finish(server))))));
     }
 
     private interface Step {

@@ -29,7 +29,7 @@ public abstract class InvWrapperMixin {
     private void insertBeyondWindow(int slot, ItemStack stack, boolean simulate, CallbackInfoReturnable<ItemStack> cir) {
         Container inv = getInv();
         ItemStack existing = inv.getItem(slot);
-        if (LongStorage.hasRoomBeyondWindow(existing, getSlotLimit(slot)) && LongStorage.isLong(inv)
+        if (LongStorage.hasRoomBeyondWindow(existing, stack.getCount(), getSlotLimit(slot)) && LongStorage.isLong(inv)
                 && LongStorage.canStack(existing, stack) && inv.canPlaceItem(slot, stack)) {
             ItemStack rest = LongStorage.insertBeyondWindow(existing, stack, simulate);
             if (!simulate) {

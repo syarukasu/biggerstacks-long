@@ -8,6 +8,8 @@ import static portb.biggerstacks.selftest.SelfTest.total;
 
 import java.lang.reflect.Field;
 import java.util.List;
+import mekanism.api.Action;
+import mekanism.api.AutomationType;
 import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.block.attribute.Attribute;
 import mekanism.common.block.attribute.AttributeGui;
@@ -133,6 +135,99 @@ final class MekanismTest {
             check(factory + ": sorts two kinds, second", BIG, content(machine, Items.SANDSTONE));
             moveHouse(level, pos, player, machine, factory, cobble);
         }
+    }
+
+    /** Every machine of Mekanism: whatever its input slots accept, they have to keep long stacks of it. */
+    static void allMachines(ServerLevel level, BlockPos pos) {
+        List<String> tested = new java.util.ArrayList<>();
+        List<String> without = new java.util.ArrayList<>();
+        List<Item> items = List.copyOf(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValues());
+        for (var entry : net.minecraftforge.registries.ForgeRegistries.BLOCKS.getEntries()) {
+            String id = entry.getKey().location().toString();
+            if (!id.startsWith("mekanism:") || !(entry.getValue() instanceof net.minecraft.world.level.block.EntityBlock)) {
+                continue;
+            }
+            MachineTest.clear(level, pos);
+            if (!(MachineTest.place(level, pos, id) instanceof TileEntityMekanism tile) || !tile.hasInventory()) {
+                continue;
+            }
+            int slots = 0;
+            boolean good = true;
+            for (IInventorySlot slot : tile.getInventorySlots(null)) {
+                if (!portb.biggerstacks.longstack.compat.MekanismSlots.isLong(slot)) {
+                    continue;
+                }
+                Item item = items.stream().filter(i -> portb.biggerstacks.longstack.LongStacks.limit(new ItemStack(i)) == Long.MAX_VALUE)
+                        .filter(i -> slot.insertItem(new ItemStack(i), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()).findFirst().orElse(null);
+                if (item == null) {
+                    continue;
+                }
+                slots++;
+                for (int n = 0; n < 3; n++) {
+                    good &= slot.insertItem(new ItemStack(item, (int) W), Action.EXECUTE, AutomationType.INTERNAL).isEmpty();
+                }
+                good &= total(slot.getStack()) == 3 * W;
+                good &= slot.extractItem((int) W, Action.EXECUTE, AutomationType.INTERNAL).getCount() == W;
+                good &= slot.shrinkStack(5, Action.EXECUTE) == 5 && total(slot.getStack()) == 2 * W - 5;
+                slot.deserializeNBT(slot.serializeNBT());
+                good &= total(slot.getStack()) == 2 * W - 5;
+            }
+            if (slots > 0) {
+                tested.add(id.substring(9) + " (" + slots + ")");
+                check(id + ": keeps long stacks in " + slots + " slots", true, good);
+            } else {
+                without.add(id.substring(9));
+            }
+            tile.getInventorySlots(null).forEach(IInventorySlot::setEmpty);
+        }
+        SelfTest.LOGGER.info("     Mekanism, long: {}", tested);
+        SelfTest.LOGGER.info("     Mekanism, no such slot: {}", without);
+        MachineTest.clear(level, pos);
+    }
+
+    /** Machines at work: what they use and what comes out. */
+    static void otherMachines(ServerLevel level, BlockPos pos) throws Exception {
+        works(level, pos, "enrichment_chamber", "enriching", "minecraft:redstone", null, "mekanism:enriched_redstone", 1);
+        works(level, pos, "energized_smelter", "smelting", "minecraft:raw_copper", null, "minecraft:copper_ingot", 1);
+        works(level, pos, "precision_sawmill", "sawing", "minecraft:oak_log", null, "minecraft:oak_planks", 6);
+        works(level, pos, "combiner", "combining", "minecraft:flint", "minecraft:cobblestone", "minecraft:gravel", 1);
+    }
+
+    private static Item item(String id) {
+        return net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(id));
+    }
+
+    private static void works(ServerLevel level, BlockPos pos, String machine, String type, String in, String extra, String out, int each) throws Exception {
+        for (String id : new String[]{"mekanism:" + machine, "mekanism:advanced_" + type + "_factory", "mekanism:ultimate_" + type + "_factory"}) {
+            MachineTest.clear(level, pos);
+            TileEntityMekanism tile = (TileEntityMekanism) MachineTest.place(level, pos, id);
+            boolean factory = tile instanceof TileEntityFactory;
+            if (factory) {
+                Field sorting = TileEntityFactory.class.getDeclaredField("sorting");
+                sorting.setAccessible(true);
+                sorting.setBoolean(tile, true);
+            }
+            IInventorySlot output = slot(tile, OutputInventorySlot.class);
+            output.setStack(of(new ItemStack(item(out)), W - 2));
+            boolean filled = false;
+            for (IInventorySlot slot : tile.getInventorySlots(null)) {
+                if (!filled && slot instanceof InputInventorySlot && slot.isItemValid(new ItemStack(item(in)))
+                        && slot.insertItem(new ItemStack(item(in)), Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
+                    slot.setStack(of(new ItemStack(item(in)), BIG));
+                    filled = true;
+                } else if (extra != null && slot instanceof InputInventorySlot && slot.isItemValid(new ItemStack(item(extra)))) {
+                    slot.setStack(of(new ItemStack(item(extra)), BIG));
+                }
+            }
+            work(level, pos, tile, 2001);
+            long used = BIG - content(tile, item(in));
+            check(id + ": works", true, used >= 9);
+            check(id + ": output for its input", W - 2 + used * each, content(tile, item(out)));
+            if (extra != null) {
+                check(id + ": uses the second input", used, BIG - content(tile, item(extra)));
+            }
+        }
+        MachineTest.clear(level, pos);
     }
 
     @SuppressWarnings("unchecked")

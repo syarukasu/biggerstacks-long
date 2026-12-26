@@ -40,11 +40,11 @@ public abstract class BasicInventorySlotMixin {
 
     @Inject(method = "insertItem", at = @At("HEAD"), cancellable = true)
     private void insertBeyondWindow(ItemStack stack, Action action, AutomationType automation, CallbackInfoReturnable<ItemStack> cir) {
-        if (current.getCount() < LongStacks.WINDOW || stack.isEmpty() || !LongStorage.canStack(current, stack)) {
+        if ((long) current.getCount() + stack.getCount() <= LongStacks.WINDOW || current.isEmpty() || !LongStorage.canStack(current, stack)) {
             return;
         }
         long limit = MekanismSlots.limit((BasicInventorySlot) (Object) this, stack);
-        if (limit <= LongStacks.total(current) || !isItemValid(stack) || !canInsert.test(stack, automation)) {
+        if (limit <= LongStacks.WINDOW || limit <= LongStacks.total(current) || !isItemValid(stack) || !canInsert.test(stack, automation)) {
             return;
         }
         int count = stack.getCount();

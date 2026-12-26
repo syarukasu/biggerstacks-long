@@ -8,6 +8,8 @@
 package portb.biggerstacks.longstack.compat;
 
 import java.util.Set;
+import mekanism.api.inventory.IInventorySlot;
+import mekanism.common.capabilities.proxy.ProxyItemHandler;
 import mekanism.common.inventory.container.slot.InventoryContainerSlot;
 import mekanism.common.inventory.slot.BasicInventorySlot;
 import mekanism.common.inventory.slot.FactoryInputInventorySlot;
@@ -30,11 +32,17 @@ public final class MekanismSlots {
     public static void register() {
         LongStorage.addSlotRule((slot, stack) -> slot instanceof InventoryContainerSlot containerSlot
                 && containerSlot.getInventorySlot() instanceof BasicInventorySlot basicSlot ? limit(basicSlot, stack) : -1);
+        LongStorage.addHandlerRule((handler, index, stack) -> handler instanceof ProxyItemHandler proxy
+                && ((MekanismHandlerAccess) proxy).biggerstacks$getSlot(index) instanceof BasicInventorySlot basicSlot ? limit(basicSlot, stack) : -1);
+    }
+
+    public static boolean isLong(IInventorySlot slot) {
+        return LONG_SLOTS.contains(slot.getClass());
     }
 
     public static long limit(BasicInventorySlot slot, ItemStack stack) {
         int visible = slot.getLimit(stack);
-        return visible >= LongStacks.WINDOW && LONG_SLOTS.contains(slot.getClass()) ? Math.max(visible, LongStacks.limit(stack)) : visible;
+        return visible >= LongStacks.WINDOW && isLong(slot) ? Math.max(visible, LongStacks.limit(stack)) : visible;
     }
 
     /** How many items fit into a slot of a menu, if the stack may go there at all. */

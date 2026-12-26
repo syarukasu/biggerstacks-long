@@ -75,6 +75,12 @@ final class MachineTest {
         }
         if (ModList.get().isLoaded("mekanism")) {
             MekanismTest.run(level, pos, player);
+            MekanismTest.allMachines(level, pos);
+            MekanismTest.otherMachines(level, pos);
+        }
+        level.removeBlock(pos, false);
+        if (ModList.get().isLoaded("ae2")) {
+            StorageBusTest.run(level, pos);
         }
         level.removeBlock(pos, false);
     }

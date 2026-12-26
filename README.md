@@ -40,6 +40,8 @@ Going back to upstream is possible, but every stack above 1,073,741,823 is cut d
 | Everything else (crafting grids, Modular Routers, Mekanism's energy and upgrade slots, ...) | 1,073,741,823, as upstream |
 
 - Pipes and machines move up to 1,073,741,823 items at a time and can fill a slot beyond that.
+- AE2 (storage buses, pattern providers) sees the full amount in the storages above and moves long amounts in one step.
+- Mekanism's bins keep their own capacity per tier, which its config sets.
 - AE2 terminals store a long stack from the cursor or by shift click in one go.
 - If another mod empties the cursor or a slot of the player after it handled the window only, the rest is given back.
 - A mod that copies the contents of its `ItemStackHandler` when its block is broken drops at most the window. If you meet
