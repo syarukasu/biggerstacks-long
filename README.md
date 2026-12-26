@@ -44,7 +44,8 @@ Going back to upstream is possible, but every stack above 1,073,741,823 is cut d
   `biggerstacks-server.toml` (servers).
 
 Also fixed against upstream: transfer rates and other scaled limits overflowed an int when the stack size was above
-about 33 million (Refined Storage's stack upgrade fell to 1 item per operation at the maximum).
+about 33 million (Refined Storage's stack upgrade fell to 1 item per operation at the maximum). Breaking a Modular Router
+dropped its buffer in portions of 10 to 30 items, which are millions of entities for a big stack; it is one entity now.
 
 ## For other mods
 
