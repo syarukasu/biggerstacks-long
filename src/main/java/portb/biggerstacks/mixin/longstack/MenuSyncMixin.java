@@ -8,6 +8,7 @@
 package portb.biggerstacks.mixin.longstack;
 
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -59,6 +60,11 @@ public abstract class MenuSyncMixin implements LostOverflow.Source {
     @Inject(method = "removed", at = @At("RETURN"))
     private void giveBackOnClose(Player player, CallbackInfo ci) {
         LostOverflow.giveBack(player, this);
+    }
+
+    @Override
+    public void biggerstacks$remember(ItemStack old, ItemStack now, Predicate<Object> isSource) {
+        biggerstacks$replaced = LostOverflow.remember(biggerstacks$replaced, old, now, isSource);
     }
 
     @Override

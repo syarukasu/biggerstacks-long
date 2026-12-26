@@ -24,6 +24,10 @@ public final class LostOverflow {
     /** Implemented by Inventory and AbstractContainerMenu. */
     public interface Source {
         List<Replaced> biggerstacks$takeReplaced();
+
+        /** Only menus: for a stack in their crafting grid. */
+        default void biggerstacks$remember(ItemStack old, ItemStack now, Predicate<Object> isSource) {
+        }
     }
 
     /** A stack that was taken out, and how often it had been put somewhere until then. */

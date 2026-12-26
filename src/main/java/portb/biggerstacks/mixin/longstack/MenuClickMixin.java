@@ -23,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import portb.biggerstacks.longstack.BulkCraft;
 import portb.biggerstacks.longstack.LongStacks;
 import portb.biggerstacks.longstack.LongStorage;
 
@@ -65,6 +66,8 @@ public abstract class MenuClickMixin {
                 handled = biggerstacks$pickup(slots.get(slotId), button == 0, player);
             } else if (type == ClickType.SWAP) {
                 handled = biggerstacks$swap(slots.get(slotId), player.getInventory().getItem(button));
+            } else if (type == ClickType.QUICK_MOVE && (button == 0 || button == 1)) {
+                handled = BulkCraft.shiftClick((AbstractContainerMenu) (Object) this, slotId, player);
             }
         }
         if (handled) {

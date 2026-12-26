@@ -154,7 +154,7 @@ public final class SelfTest {
             finish(event.getServer());
             return;
         }
-        for (Section section : List.<Section>of(this::rules, this::stacks, this::menus, this::handlers, this::world, this::mods, MachineTest::run)) {
+        for (Section section : List.<Section>of(this::rules, this::stacks, this::menus, this::handlers, this::world, this::mods, CraftingTest::run, MachineTest::run)) {
             try {
                 section.run(level);
             } catch (Throwable problem) {
