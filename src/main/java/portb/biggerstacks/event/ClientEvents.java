@@ -20,6 +20,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import portb.biggerstacks.Constants;
 import portb.biggerstacks.config.ClientConfig;
 import portb.biggerstacks.config.StackSizeRules;
+import portb.biggerstacks.longstack.LongStacks;
 
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(
@@ -33,13 +34,13 @@ public class ClientEvents {
    public static void showExactItemStackCount(ItemTooltipEvent event) {
       if (ClientConfig.enableNumberShortening.get()) {
          ItemStack stack = event.getItemStack();
-         if (stack.getCount() > 1000) {
+         if (LongStacks.total(stack) > 1000) {
             event.getToolTip()
                .add(
                   1,
                   Component.translatable(
                         "biggerstacks.exact.count",
-                        Component.literal(Constants.TOOLTIP_NUMBER_FORMAT.format((long)stack.getCount())).withStyle(ClientConfig.getNumberColour())
+                        Component.literal(Constants.TOOLTIP_NUMBER_FORMAT.format(LongStacks.total(stack))).withStyle(ClientConfig.getNumberColour())
                      )
                      .withStyle(ChatFormatting.GRAY)
                );

@@ -21,6 +21,8 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 import portb.biggerstacks.Constants;
+import portb.biggerstacks.longstack.LongAmounts;
+import portb.biggerstacks.longstack.StackSizes;
 import portb.biggerstacks.net.ClientboundConfigureScreenOpenPacket;
 import portb.biggerstacks.net.PacketHandler;
 import portb.biggerstacks.net.ServerboundCreateConfigTemplatePacket;
@@ -28,7 +30,7 @@ import portb.configlib.template.TemplateOptions;
 
 @OnlyIn(Dist.CLIENT)
 public class ConfigureScreen extends Screen {
-   private static final int WIDTH = 200;
+   private static final int WIDTH = 260;
    private static final int HEIGHT = 180;
    private final TemplateOptions previousOptions;
    private final boolean isAlreadyUsingCustomFile;
@@ -49,44 +51,39 @@ public class ConfigureScreen extends Screen {
    }
 
    private static boolean isEditBoxInputValid(String inputString) {
-      if (!inputString.matches("[0-9]+")) {
-         return false;
-      } else {
-         try {
-            int value = Integer.parseInt(inputString);
-            return value > 0 && value <= 1073741823;
-         } catch (NumberFormatException var2) {
-            return false;
-         }
-      }
+      return LongAmounts.parse(inputString).isPresent();
+   }
+
+   private static long getStackSize(EditBox editBox) {
+      return LongAmounts.parse(editBox.getValue()).orElseThrow();
    }
 
    @Override
    protected void init() {
-      int relX = (this.width - 200) / 2;
-      int relY = (this.height - 180) / 2;
+      int relX = (this.width - WIDTH) / 2;
+      int relY = (this.height - HEIGHT) / 2;
       int editBoxStartX = 120;
       int editBoxStartY = 30;
       this.OVERWRITE_WARNING_LABEL = MultiLineLabel.create(
-         this.font, Component.translatable("biggerstacks.overwrite.warn").withStyle(Style.EMPTY.withColor(16755370)), 200
+         this.font, Component.translatable("biggerstacks.overwrite.warn").withStyle(Style.EMPTY.withColor(16755370)), WIDTH - 20
       );
       this.normalItemsBox = new EditBoxWithADifferentBorderColour(
-         this.font, relX + editBoxStartX, relY + editBoxStartY, 60, 20, Component.translatable("biggerstacks.normalbox.alt")
+         this.font, relX + editBoxStartX, relY + editBoxStartY, 122, 20, Component.translatable("biggerstacks.normalbox.alt")
       );
       this.potionsBox = new EditBoxWithADifferentBorderColour(
-         this.font, relX + editBoxStartX, relY + editBoxStartY + 30, 60, 20, Component.translatable("biggerstacks.potsbox.alt")
+         this.font, relX + editBoxStartX, relY + editBoxStartY + 30, 122, 20, Component.translatable("biggerstacks.potsbox.alt")
       );
       this.enchBooksBox = new EditBoxWithADifferentBorderColour(
-         this.font, relX + editBoxStartX, relY + editBoxStartY + 60, 60, 20, Component.translatable("biggerstacks.enchbox.alt")
+         this.font, relX + editBoxStartX, relY + editBoxStartY + 60, 122, 20, Component.translatable("biggerstacks.enchbox.alt")
       );
-      this.enchBooksBox.setValue(String.valueOf(this.previousOptions.getEnchBookLimit()));
-      this.potionsBox.setValue(String.valueOf(this.previousOptions.getPotionStackLimit()));
-      this.normalItemsBox.setValue(String.valueOf(this.previousOptions.getNormalStackLimit()));
+      this.enchBooksBox.setValue(String.valueOf(StackSizes.decode(this.previousOptions.getEnchBookLimit())));
+      this.potionsBox.setValue(String.valueOf(StackSizes.decode(this.previousOptions.getPotionStackLimit())));
+      this.normalItemsBox.setValue(String.valueOf(StackSizes.decode(this.previousOptions.getNormalStackLimit())));
       this.enchBooksBox.setResponder(this.verifyInputBoxNumber(this.enchBooksBox));
       this.potionsBox.setResponder(this.verifyInputBoxNumber(this.potionsBox));
       this.normalItemsBox.setResponder(this.verifyInputBoxNumber(this.normalItemsBox));
       this.confirmButton = new Builder(Component.translatable("biggerstacks.save"), this::onConfirmButtonClicked)
-         .bounds(relX + 60, relY + 180 - 30, 80, 20)
+         .bounds(relX + (WIDTH - 80) / 2, relY + HEIGHT - 30, 80, 20)
          .build();
       this.addRenderableWidget(this.normalItemsBox);
       this.addRenderableWidget(this.potionsBox);
@@ -98,8 +95,8 @@ public class ConfigureScreen extends Screen {
    @Override
    public void render(@NotNull GuiGraphics graphics, int pMouseX, int pMouseY, float pPartialTick) {
       this.renderBackground(graphics);
-      int relX = (this.width - 200) / 2;
-      int relY = (this.height - 180) / 2;
+      int relX = (this.width - WIDTH) / 2;
+      int relY = (this.height - HEIGHT) / 2;
       graphics.drawCenteredString(this.font, Component.translatable("biggerstacks.config.title"), this.width / 2, relY + 10, 16777215);
       int centreOffset = (20 - 9) / 2;
       int labelStartX = 20;
@@ -107,8 +104,9 @@ public class ConfigureScreen extends Screen {
       graphics.drawString(this.font, Component.translatable("biggerstacks.normalbox.label"), relX + labelStartX, centreOffset + relY + labelStartY, 16777215);
       graphics.drawString(this.font, Component.translatable("biggerstacks.potsbox.label"), relX + labelStartX, centreOffset + relY + labelStartY + 30, 16777215);
       graphics.drawString(this.font, Component.translatable("biggerstacks.enchbox.label"), relX + labelStartX, centreOffset + relY + labelStartY + 60, 16777215);
+      graphics.drawCenteredString(this.font, Component.translatable("biggerstacks.range.hint"), this.width / 2, relY + 114, 16777215);
       if (this.isAlreadyUsingCustomFile) {
-         this.OVERWRITE_WARNING_LABEL.renderCentered(graphics, this.width / 2, relY + 125);
+         this.OVERWRITE_WARNING_LABEL.renderCentered(graphics, this.width / 2, relY + 126);
       }
 
       super.render(graphics, pMouseX, pMouseY, pPartialTick);
@@ -116,9 +114,9 @@ public class ConfigureScreen extends Screen {
 
    @Override
    public void renderBackground(GuiGraphics graphics) {
-      int relX = (this.width - 200) / 2;
-      int relY = (this.height - 180) / 2;
-      graphics.blitWithBorder(Constants.CONFIG_GUI_BG, relX, relY, 0, 0, 200, 180, 256, 256, 4);
+      int relX = (this.width - WIDTH) / 2;
+      int relY = (this.height - HEIGHT) / 2;
+      graphics.blitWithBorder(Constants.CONFIG_GUI_BG, relX, relY, 0, 0, WIDTH, HEIGHT, 256, 256, 4);
    }
 
    private void onConfirmButtonClicked(Button button) {
@@ -147,7 +145,7 @@ public class ConfigureScreen extends Screen {
       PacketHandler.INSTANCE
          .sendToServer(
             new ServerboundCreateConfigTemplatePacket(
-               Integer.parseInt(this.normalItemsBox.getValue()), Integer.parseInt(this.potionsBox.getValue()), Integer.parseInt(this.enchBooksBox.getValue())
+               getStackSize(this.normalItemsBox), getStackSize(this.potionsBox), getStackSize(this.enchBooksBox)
             )
          );
       Minecraft.getInstance().setScreen(null);

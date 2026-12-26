@@ -12,7 +12,7 @@ import net.minecraft.network.FriendlyByteBuf;
 public class ClientboundConfigureScreenOpenPacket extends GenericTemplateOptionsPacket {
    private final boolean isAlreadyUsingCustomFile;
 
-   public ClientboundConfigureScreenOpenPacket(boolean hasExistingCustomFile, int normalStackLimit, int potionsStackLimit, int enchantedBooksStackLimit) {
+   public ClientboundConfigureScreenOpenPacket(boolean hasExistingCustomFile, long normalStackLimit, long potionsStackLimit, long enchantedBooksStackLimit) {
       super(normalStackLimit, potionsStackLimit, enchantedBooksStackLimit);
       this.isAlreadyUsingCustomFile = hasExistingCustomFile;
    }

@@ -21,9 +21,10 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.PacketDistributor;
 import org.slf4j.Logger;
 import portb.biggerstacks.Constants;
+import portb.biggerstacks.longstack.LongTemplates;
+import portb.biggerstacks.longstack.StackSizes;
 import portb.biggerstacks.net.ClientboundConfigureScreenOpenPacket;
 import portb.biggerstacks.net.PacketHandler;
-import portb.configlib.template.ConfigTemplate;
 import portb.configlib.template.TemplateOptions;
 
 public class ConfigCommand {
@@ -40,7 +41,7 @@ public class ConfigCommand {
                         TemplateOptions template = new TemplateOptions(64, 1, 1);
                         if (Files.exists(Constants.RULESET_FILE)) {
                            try {
-                              template = ConfigTemplate.readParametersFromTemplate(
+                              template = LongTemplates.readParameters(
                                  new String(Files.readAllBytes(Constants.RULESET_FILE), StandardCharsets.UTF_8)
                               );
                            } catch (Throwable var4) {
@@ -54,7 +55,10 @@ public class ConfigCommand {
                            .send(
                               PacketDistributor.PLAYER.with(() -> player),
                               new ClientboundConfigureScreenOpenPacket(
-                                 hasCustomExistingFile, template.getNormalStackLimit(), template.getPotionStackLimit(), template.getEnchBookLimit()
+                                 hasCustomExistingFile,
+                                 StackSizes.decode(template.getNormalStackLimit()),
+                                 StackSizes.decode(template.getPotionStackLimit()),
+                                 StackSizes.decode(template.getEnchBookLimit())
                               )
                            );
                         return 1;

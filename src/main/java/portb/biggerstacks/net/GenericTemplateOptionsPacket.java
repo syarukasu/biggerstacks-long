@@ -8,20 +8,21 @@
 package portb.biggerstacks.net;
 
 import net.minecraft.network.FriendlyByteBuf;
+import portb.biggerstacks.longstack.StackSizes;
 import portb.configlib.template.TemplateOptions;
 
 public class GenericTemplateOptionsPacket extends TemplateOptions {
-   public GenericTemplateOptionsPacket(int normalStackLimit, int potionsStackLimit, int enchantedBooksStackLimit) {
-      super(normalStackLimit, potionsStackLimit, enchantedBooksStackLimit);
+   public GenericTemplateOptionsPacket(long normalStackLimit, long potionsStackLimit, long enchantedBooksStackLimit) {
+      super(StackSizes.encode(normalStackLimit), StackSizes.encode(potionsStackLimit), StackSizes.encode(enchantedBooksStackLimit));
    }
 
    public GenericTemplateOptionsPacket(FriendlyByteBuf buf) {
-      super(buf.readInt(), buf.readInt(), buf.readInt());
+      this(buf.readLong(), buf.readLong(), buf.readLong());
    }
 
    public void encode(FriendlyByteBuf buf) {
-      buf.writeInt(this.getNormalStackLimit());
-      buf.writeInt(this.getPotionStackLimit());
-      buf.writeInt(this.getEnchBookLimit());
+      buf.writeLong(StackSizes.decode(this.getNormalStackLimit()));
+      buf.writeLong(StackSizes.decode(this.getPotionStackLimit()));
+      buf.writeLong(StackSizes.decode(this.getEnchBookLimit()));
    }
 }

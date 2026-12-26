@@ -9,6 +9,7 @@ package portb.biggerstacks.util;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import portb.biggerstacks.config.StackSizeRules;
+import portb.biggerstacks.longstack.LongStacks;
 
 public class SlotLimitHelper {
    public static void scaleSlotLimit(CallbackInfoReturnable<Integer> callbackInfoReturnable) {
@@ -21,7 +22,7 @@ public class SlotLimitHelper {
       if (original == 1) {
          return 1;
       } else {
-         return newStackSize < 64 ? 64 : Math.max(original, original * newStackSize / 64);
+         return newStackSize < 64 ? 64 : Math.max(original, scale(original));
       }
    }
 
@@ -31,7 +32,12 @@ public class SlotLimitHelper {
    }
 
    public static int scaleTransferRate(int originalRate, boolean respectSingle) {
-      return originalRate == 1 && respectSingle ? 1 : Math.max(1, originalRate * StackSizeRules.getMaxStackSize() / 64);
+      return originalRate == 1 && respectSingle ? 1 : Math.max(1, scale(originalRate));
+   }
+
+   // The product of two ints of this size does not fit an int.
+   private static int scale(int original) {
+      return (int)Math.min((long)original * StackSizeRules.getMaxStackSize() / 64, LongStacks.WINDOW);
    }
 
    public static int increaseTransferRate(int originalRate) {

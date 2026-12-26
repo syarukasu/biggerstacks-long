@@ -18,6 +18,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.NetworkEvent.Context;
 import portb.biggerstacks.Constants;
+import portb.biggerstacks.longstack.LongTemplates;
 import portb.configlib.template.ConfigTemplate;
 import portb.configlib.xml.Condition;
 import portb.configlib.xml.Operator;
@@ -26,7 +27,7 @@ import portb.configlib.xml.Property;
 import portb.configlib.xml.Rule;
 
 public class ServerboundCreateConfigTemplatePacket extends GenericTemplateOptionsPacket {
-   public ServerboundCreateConfigTemplatePacket(int normalStackLimit, int potionsStackLimit, int enchantedBooksStackLimit) {
+   public ServerboundCreateConfigTemplatePacket(long normalStackLimit, long potionsStackLimit, long enchantedBooksStackLimit) {
       super(normalStackLimit, potionsStackLimit, enchantedBooksStackLimit);
    }
 
@@ -63,7 +64,7 @@ public class ServerboundCreateConfigTemplatePacket extends GenericTemplateOption
       }
 
       try {
-         Files.writeString(Constants.RULESET_FILE, template.toXML(), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+         Files.writeString(Constants.RULESET_FILE, LongTemplates.toXML(template), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
       } catch (IOException var4) {
          throw new RuntimeException(var4);
       }

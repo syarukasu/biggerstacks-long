@@ -9,5 +9,6 @@
   "biggerstacks.config.title": "Configure stack limit",
   "biggerstacks.player.expected": "Command must be run by a player",
   "biggerstacks.overwrite.warn": "This will overwrite your custom rules file!",
+  "biggerstacks.range.hint": "1 to 9,223,372,036,854,775,807, or 2^n",
   "biggerstacks.save": "Save"
 }

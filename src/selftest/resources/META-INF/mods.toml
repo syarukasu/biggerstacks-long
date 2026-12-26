@@ -1,0 +1,15 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "GNU LGPLv3"
+
+[[mods]]
+modId = "biggerstacks_selftest"
+version = "1"
+displayName = "Bigger Stacks Long self test"
+
+[[dependencies.biggerstacks_selftest]]
+modId = "biggerstacks"
+mandatory = true
+versionRange = "[1,)"
+ordering = "AFTER"
+side = "BOTH"

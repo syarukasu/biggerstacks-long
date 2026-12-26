@@ -64,3 +64,19 @@ jar {
         ])
     }
 }
+
+// A mod that checks the long stacks inside a running server (see README). Not part of the release.
+sourceSets {
+    selftest {
+        compileClasspath += main.output + main.compileClasspath
+    }
+}
+
+tasks.register('selftestJar', Jar) {
+    archiveClassifier = 'selftest'
+    from sourceSets.selftest.output
+}
+
+reobf {
+    selftestJar { classpath.from(sourceSets.selftest.compileClasspath) }
+}

@@ -7,23 +7,35 @@
 
 package portb.biggerstacks.config;
 
+import portb.biggerstacks.longstack.StackSizes;
 import portb.biggerstacks.util.ItemStackSizeHelper;
+import portb.configlib.xml.Rule;
 import portb.configlib.xml.RuleSet;
 
 public class StackSizeRules {
    public static int maxRegisteredItemStackSize = 64;
    private static RuleSet ruleSet;
+   private static int maxRuleStackSize = 64;
 
    public static RuleSet getRuleSet() {
       return ruleSet;
    }
 
    public static void setRuleSet(RuleSet ruleSet) {
+      int max = 64;
+      if (ruleSet != null && ruleSet.getRuleList() != null) {
+         for (Rule rule : ruleSet.getRuleList()) {
+            max = Math.max(max, StackSizes.visible(rule.getStackSize()));
+         }
+      }
+
+      StackSizeRules.maxRuleStackSize = max;
       StackSizeRules.ruleSet = ruleSet;
       ItemStackSizeHelper.resetCache();
    }
 
+   /** The largest stack size that int code sees; larger rules count as {@link portb.biggerstacks.longstack.LongStacks#WINDOW}. */
    public static int getMaxStackSize() {
-      return ruleSet != null ? Math.max(ruleSet.getMaxStacksize(), maxRegisteredItemStackSize) : maxRegisteredItemStackSize;
+      return ruleSet != null ? Math.max(maxRuleStackSize, maxRegisteredItemStackSize) : maxRegisteredItemStackSize;
    }
 }

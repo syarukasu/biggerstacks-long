@@ -24,17 +24,33 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import portb.biggerstacks.config.ClientConfig;
+import portb.biggerstacks.longstack.LongStacks;
 
 @Mixin({GuiGraphics.class})
 public abstract class ItemRendererMixin {
+   private static final DecimalFormat QUINTILLION_FORMAT = new DecimalFormat("#.##'Qi'");
+   private static final DecimalFormat QUADRILLION_FORMAT = new DecimalFormat("#.##'Qa'");
+   private static final DecimalFormat TRILLION_FORMAT = new DecimalFormat("#.##T");
    private static final DecimalFormat BILLION_FORMAT = new DecimalFormat("#.##B");
    private static final DecimalFormat MILLION_FORMAT = new DecimalFormat("#.##M");
    private static final DecimalFormat THOUSAND_FORMAT = new DecimalFormat("#.##K");
 
-   private static String getStringForBigStackCount(int count) {
+   private static String getStringForBigStackCount(long count) {
       if (ClientConfig.enableNumberShortening.get()) {
          BigDecimal decimal = new BigDecimal(count).round(new MathContext(3));
          double value = decimal.doubleValue();
+         if (value >= 1.0E18) {
+            return QUINTILLION_FORMAT.format(value / 1.0E18);
+         }
+
+         if (value >= 1.0E15) {
+            return QUADRILLION_FORMAT.format(value / 1.0E15);
+         }
+
+         if (value >= 1.0E12) {
+            return TRILLION_FORMAT.format(value / 1.0E12);
+         }
+
          if (value >= 1.0E9) {
             return BILLION_FORMAT.format(value / 1.0E9);
          }
@@ -86,7 +102,7 @@ public abstract class ItemRendererMixin {
    )
    private void renderText(Font font, ItemStack itemStack, int x, int y, String alternateCount, CallbackInfo ci) {
       PoseStack poseStack = ((GuiGraphics)(Object)this).pose();
-      String text = alternateCount == null ? getStringForBigStackCount(itemStack.getCount()) : alternateCount;
+      String text = alternateCount == null ? getStringForBigStackCount(LongStacks.total(itemStack)) : alternateCount;
       float scale = (float)calculateStringScale(font, text);
       float inverseScale = 1.0F / scale;
       float xTransform = (float)(x + 16) * inverseScale - (float)font.width(text) + 1.0F;

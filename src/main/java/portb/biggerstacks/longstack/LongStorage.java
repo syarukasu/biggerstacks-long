@@ -1,0 +1,128 @@
+/*
+ * Part of Bigger Stacks Long, an unofficial fork of Bigger Stacks by PORTB.
+ *
+ * Licensed under GNU LGPL v3
+ * https://www.gnu.org/licenses/lgpl-3.0.txt
+ */
+
+package portb.biggerstacks.longstack;
+
+import java.lang.reflect.Method;
+import java.util.Set;
+import net.minecraft.world.CompoundContainer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.vehicle.ChestBoat;
+import net.minecraft.world.entity.vehicle.MinecartChest;
+import net.minecraft.world.entity.vehicle.MinecartHopper;
+import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.entity.DropperBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
+import net.minecraftforge.items.wrapper.InvWrapper;
+import portb.biggerstacks.config.ServerConfig;
+
+/**
+ * Which storages may hold more than the window: those that keep the stack objects themselves and save them with
+ * {@code ItemStack.save}. Everything else holds up to the window, as upstream does.
+ */
+public final class LongStorage {
+    // Exact classes: a subclass may store its items in some other way.
+    private static final Set<Class<?>> CONTAINERS = Set.of(
+            Inventory.class, PlayerEnderChestContainer.class, SimpleContainer.class, CompoundContainer.class,
+            ChestBlockEntity.class, TrappedChestBlockEntity.class, BarrelBlockEntity.class,
+            ShulkerBoxBlockEntity.class, HopperBlockEntity.class, DispenserBlockEntity.class,
+            DropperBlockEntity.class, MinecartChest.class, MinecartHopper.class, ChestBoat.class);
+
+    private static final Set<String> STORAGE_METHODS = Set.of(
+            "getStackInSlot", "setStackInSlot", "insertItem", "extractItem", "getStackLimit", "serializeNBT", "deserializeNBT");
+
+    /** Whether an ItemStackHandler class leaves the storing itself to ItemStackHandler. */
+    private static final ClassValue<Boolean> STANDARD_HANDLER = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                for (Class<?> c = type; c != ItemStackHandler.class; c = c.getSuperclass()) {
+                    for (Method method : c.getDeclaredMethods()) {
+                        if (STORAGE_METHODS.contains(method.getName())) {
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            } catch (LinkageError unreadable) {
+                return false;
+            }
+        }
+    };
+
+    private LongStorage() {
+    }
+
+    public static boolean isLong(Container container) {
+        return CONTAINERS.contains(container.getClass());
+    }
+
+    public static boolean isLong(IItemHandler handler) {
+        if (handler instanceof ItemStackHandler) {
+            return ServerConfig.get().longItemHandlers.get() && STANDARD_HANDLER.get(handler.getClass());
+        }
+        return handler instanceof InvWrapper wrapper && isLong(wrapper.getInv());
+    }
+
+    private static boolean isLong(Slot slot) {
+        if (slot instanceof SlotItemHandler handlerSlot) {
+            return isLong(handlerSlot.getItemHandler());
+        }
+        int index = slot.getContainerSlot();
+        return isLong(slot.container)
+                && index >= 0 && index < slot.container.getContainerSize()
+                // Slots of other mods may show something else than their container.
+                && slot.container.getItem(index) == slot.getItem();
+    }
+
+    /** The most items of this kind the slot may hold. */
+    public static long limit(Slot slot, ItemStack stack) {
+        int visible = Math.min(slot.getMaxStackSize(stack), LongStacks.WINDOW);
+        if (visible < LongStacks.WINDOW) {
+            return visible;
+        }
+        long limit = LongStacks.limit(stack);
+        return limit > LongStacks.WINDOW && isLong(slot) ? limit : visible;
+    }
+
+    /** Whether a slot whose window is full has room beyond it. */
+    public static boolean hasRoomBeyondWindow(ItemStack existing, int slotLimit) {
+        return existing.getCount() >= LongStacks.WINDOW
+                && slotLimit >= LongStacks.WINDOW
+                && LongStacks.total(existing) < LongStacks.limit(existing);
+    }
+
+    /**
+     * Inserts into a stack whose window is full, as {@code IItemHandler.insertItem} would.
+     * Callers only know the int count, so no more than that is taken.
+     */
+    public static ItemStack insertBeyondWindow(ItemStack existing, ItemStack stack, boolean simulate) {
+        int count = stack.getCount();
+        int moved = (int) Math.min(count, LongStacks.limit(existing) - LongStacks.total(existing));
+        if (!simulate) {
+            LongStacks.grow(existing, moved);
+        }
+        return moved == count ? ItemStack.EMPTY : stack.copyWithCount(count - moved);
+    }
+
+    public static boolean canStack(ItemStack existing, ItemStack stack) {
+        return !stack.isEmpty() && ItemHandlerHelper.canItemStacksStack(stack, existing);
+    }
+}

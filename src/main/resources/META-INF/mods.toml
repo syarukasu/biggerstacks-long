@@ -5,10 +5,10 @@ license = "GNU LGPLv3"
 [[mods]]
 modId = "biggerstacks"
 version = "${file.jarVersion}"
-displayName = "Bigger Stacks"
+displayName = "Bigger Stacks Long (unofficial fork)"
 logoFile = "BiggerStacks.png"
-authors = "PORTB"
-description = '''Allows increasing stack sizes past 64 up to MAXINT/2 (about 1 billion)'''
+authors = "PORTB (Bigger Stacks), syarukasu (fork)"
+description = '''Unofficial fork of Bigger Stacks by PORTB. Allows increasing stack sizes past 64 up to 9,223,372,036,854,775,807.'''
 
 [[dependencies.biggerstacks]]
 modId = "forge"

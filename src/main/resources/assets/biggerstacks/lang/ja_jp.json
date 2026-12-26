@@ -1,0 +1,14 @@
+{
+  "biggerstacks.exact.count": "正確な個数: %s",
+  "biggerstacks.enchbox.alt": "エンチャントの本のスタック上限",
+  "biggerstacks.potsbox.alt": "ポーションのスタック上限",
+  "biggerstacks.normalbox.alt": "通常アイテムのスタック上限",
+  "biggerstacks.enchbox.label": "エンチャントの本",
+  "biggerstacks.potsbox.label": "ポーション",
+  "biggerstacks.normalbox.label": "通常アイテム",
+  "biggerstacks.config.title": "スタック上限の設定",
+  "biggerstacks.player.expected": "このコマンドはプレイヤーが実行してください",
+  "biggerstacks.overwrite.warn": "自作のルールファイルを上書きします！",
+  "biggerstacks.range.hint": "1 ～ 9,223,372,036,854,775,807、または 2^n",
+  "biggerstacks.save": "保存"
+}

@@ -1,1 +1,65 @@
-# biggerstacks-long
+# Bigger Stacks Long
+
+[日本語](README_ja.md)
+
+An **unofficial fork** of [Bigger Stacks](https://codeberg.org/PORTB/BiggerStacks) by PORTB for Minecraft Forge 1.20.1.
+Upstream allows stacks of up to 1,073,741,823 items; this fork allows up to 9,223,372,036,854,775,807 (`Long.MAX_VALUE`).
+Please report problems here, not to PORTB.
+
+## Installing
+
+Replace the Bigger Stacks jar with this one, on the client **and** the server. The mod id is still `biggerstacks`, so
+rules, worlds and mods that look for Bigger Stacks keep working. Do not install both.
+
+Going back to upstream is possible, but every stack above 1,073,741,823 is cut down to that number.
+
+## Setting the stack size
+
+`/biggerstacks quicksetup` takes numbers up to 9,223,372,036,854,775,807 and powers such as `2^40`. So does the rules file:
+
+```xml
+<rule stacksize="9223372036854775807">
+    <condition>stacksize gt 1</condition>
+</rule>
+```
+
+## What holds how much
+
+`ItemStack.getCount()` is an int that every mod is compiled against, so it cannot return more. A larger stack shows
+1,073,741,823 there (the *window*) and keeps the rest beside it; whatever is taken from the window is refilled.
+
+| Where | Per slot |
+| --- | --- |
+| Player inventory, cursor, ender chest | long |
+| Vanilla chests, barrels, shulker boxes, hoppers, dispensers, droppers, chest and hopper minecarts, chest boats | long |
+| Containers of other mods built on Forge's `ItemStackHandler`, unless they replace its storing | long, can be turned off |
+| Dropped items | a drop keeps its amount; merging on the ground beyond the window is off by default |
+| Everything else (crafting grids, furnaces, AE2 interfaces, Mekanism, ...) | 1,073,741,823, as upstream |
+
+- Pipes and machines move up to 1,073,741,823 items at a time and can fill a slot beyond that.
+- AE2 terminals store a long stack from the cursor or by shift click in one go.
+- If another mod empties the cursor or a slot of the player after it handled the window only, the rest is given back.
+- A mod that copies the contents of its `ItemStackHandler` when its block is broken drops at most the window. If you meet
+  one, set `Long stacks in item handlers of other mods` to `false` in `biggerstacks-local.toml` (single player) or
+  `biggerstacks-server.toml` (servers).
+
+Also fixed against upstream: transfer rates and other scaled limits overflowed an int when the stack size was above
+about 33 million (Refined Storage's stack upgrade fell to 1 item per operation at the maximum).
+
+## For other mods
+
+`portb.biggerstacks.longstack.LongStacks` has `total`, `limit`, `grow`, `shrink` and `split` in longs.
+
+## Building
+
+```bash
+./gradlew build
+```
+
+`./gradlew selftestJar` builds an extra mod that checks the long stacks. On a dedicated server it runs once the server is
+up, logs every check and stops the server; on a client it needs a world opened with `--quickPlaySingleplayer` and takes
+screenshots. Use it on throwaway worlds only.
+
+## License
+
+GNU LGPL v3, as upstream. See [NOTICE.md](NOTICE.md) for what comes from where.

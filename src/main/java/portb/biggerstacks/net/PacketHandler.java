@@ -18,8 +18,9 @@ import portb.biggerstacks.gui.ConfigureScreen;
 
 public class PacketHandler {
    public static final ResourceLocation CHANNEL_NAME = new ResourceLocation("biggerstacks", "rules");
-   private static final String PROTOCOL_VERSION = "1";
-   public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(CHANNEL_NAME, () -> "1", "1"::equals, "1"::equals);
+   // Not upstream's "1": stacks are written differently, so both sides need this fork.
+   private static final String PROTOCOL_VERSION = "long-1";
+   public static final SimpleChannel INSTANCE = NetworkRegistry.newSimpleChannel(CHANNEL_NAME, () -> PROTOCOL_VERSION, PROTOCOL_VERSION::equals, PROTOCOL_VERSION::equals);
 
    public static void register() {
       int index = 0;

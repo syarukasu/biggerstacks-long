@@ -23,6 +23,8 @@ import portb.biggerstacks.event.ClientEvents;
 import portb.biggerstacks.event.CommonForgeEvents;
 import portb.biggerstacks.event.CommonModEvents;
 import portb.biggerstacks.event.ServerEvents;
+import portb.biggerstacks.longstack.LostOverflow;
+import portb.biggerstacks.longstack.StackSizes;
 import portb.configlib.ConfigLib;
 import portb.configlib.IMCAPI;
 import portb.slw.MyLoggerFactory;
@@ -39,8 +41,10 @@ public class BiggerStacks {
       MinecraftForge.EVENT_BUS.register(ServerEvents.class);
       MinecraftForge.EVENT_BUS.register(CommonModEvents.class);
       MinecraftForge.EVENT_BUS.register(CommonForgeEvents.class);
+      MinecraftForge.EVENT_BUS.register(LostOverflow.class);
       FMLJavaModLoadingContext.get().getModEventBus().addListener(this::processIMC);
       ConfigLib.LOGGER = MyLoggerFactory.createMyLogger(LoggerFactory.getLogger(ConfigLib.class));
+      StackSizes.install();
       registerConfigs();
    }
 
