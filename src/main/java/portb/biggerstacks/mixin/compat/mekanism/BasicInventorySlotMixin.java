@@ -44,12 +44,12 @@ public abstract class BasicInventorySlotMixin {
             return;
         }
         long limit = MekanismSlots.limit((BasicInventorySlot) (Object) this, stack);
-        if (limit <= LongStacks.WINDOW || limit <= LongStacks.total(current) || !isItemValid(stack) || !canInsert.test(stack, automation)) {
+        if (limit <= LongStacks.WINDOW || !isItemValid(stack) || !canInsert.test(stack, automation)) {
             return;
         }
         int count = stack.getCount();
-        int moved = (int) Math.min(count, limit - LongStacks.total(current));
-        if (action.execute()) {
+        int moved = (int) Math.max(0, Math.min(count, limit - LongStacks.total(current)));
+        if (action.execute() && moved > 0) {
             LongStacks.grow(current, moved);
             onContentsChanged();
         }

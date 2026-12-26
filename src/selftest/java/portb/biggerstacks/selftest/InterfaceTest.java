@@ -55,36 +55,10 @@ final class InterfaceTest {
     }
 
     void alone() throws Exception {
-        InterfaceBlockEntity be = (InterfaceBlockEntity) MachineTest.place(level, pos, "ae2:interface");
-        logic = be.getInterfaceLogic();
-        IItemHandler pipe = be.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElseThrow(IllegalStateException::new);
-        for (int i = 0; i < 4; i++) {
-            check("ae2:interface: a pipe pushes a window", true, pipe.insertItem(0, new ItemStack(Items.COBBLESTONE, (int) W), false).isEmpty());
+        alone("ae2:interface");
+        if (net.minecraftforge.fml.ModList.get().isLoaded("megacells")) {
+            alone("megacells:mega_interface");
         }
-        check("ae2:interface: in one slot", 4 * W, logic.getStorage().getAmount(0));
-        check("ae2:interface: a pipe sees a window", W, total(pipe.getStackInSlot(0)));
-        InterfaceMenu menu = new InterfaceMenu(InterfaceMenu.TYPE, 41, player.getInventory(), be);
-        int slot = MachineTest.slotOf(menu, s -> Ae2Slots.isStorage(s) && s instanceof AppEngSlot && s.hasItem());
-        Clicks.run("ae2:interface", player, menu, slot, Items.COBBLESTONE, this::stored, true);
-
-        logic.getConfig().setStack(3, new GenericStack(ITEM, 10));
-        SetStockAmountMenu amount = new SetStockAmountMenu(42, player.getInventory(), be);
-        amount.setLocator(MenuLocators.forBlockEntity(be));
-        Method what = SetStockAmountMenu.class.getDeclaredMethod("setWhatToStock", int.class, appeng.api.stacks.AEKey.class, int.class);
-        what.setAccessible(true);
-        what.invoke(amount, 3, ITEM, 10);
-        check("ae2:interface: amount shown", 10L, ((LongStockMenu) amount).biggerstacks$getInitialAmount());
-        check("ae2:interface: largest amount", Long.MAX_VALUE, ((LongStockMenu) amount).biggerstacks$getMaxAmount());
-        ((LongStockMenu) amount).biggerstacks$confirm(BIG);
-        check("ae2:interface: long amount set", BIG, logic.getConfig().getAmount(3));
-        logic.getConfig().clear();
-
-        var saved = be.saveWithFullMetadata();
-        be.load(saved);
-        check("ae2:interface: saved", 4 * W, stored());
-        level.destroyBlock(pos, true);
-        check("ae2:interface: broken", 4 * W, MachineTest.dropped(level, pos, Items.COBBLESTONE));
-
         if (chemical != null) {
             chemicalAlone();
         }
@@ -94,6 +68,38 @@ final class InterfaceTest {
         MachineTest.place(level, pos.east(), "ae2:creative_energy_cell");
         network.items.add(ITEM, 3 * BIG);
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+    }
+
+    private void alone(String id) throws Exception {
+        InterfaceBlockEntity be = (InterfaceBlockEntity) MachineTest.place(level, pos, id);
+        logic = be.getInterfaceLogic();
+        IItemHandler pipe = be.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElseThrow(IllegalStateException::new);
+        for (int i = 0; i < 4; i++) {
+            check(id + ": a pipe pushes a window", true, pipe.insertItem(0, new ItemStack(Items.COBBLESTONE, (int) W), false).isEmpty());
+        }
+        check(id + ": in one slot", 4 * W, logic.getStorage().getAmount(0));
+        check(id + ": a pipe sees a window", W, total(pipe.getStackInSlot(0)));
+        InterfaceMenu menu = new InterfaceMenu(InterfaceMenu.TYPE, 41, player.getInventory(), be);
+        int slot = MachineTest.slotOf(menu, s -> Ae2Slots.isStorage(s) && s instanceof AppEngSlot && s.hasItem());
+        Clicks.run(id, player, menu, slot, Items.COBBLESTONE, this::stored, true);
+
+        logic.getConfig().setStack(3, new GenericStack(ITEM, 10));
+        SetStockAmountMenu amount = new SetStockAmountMenu(42, player.getInventory(), be);
+        amount.setLocator(MenuLocators.forBlockEntity(be));
+        Method what = SetStockAmountMenu.class.getDeclaredMethod("setWhatToStock", int.class, appeng.api.stacks.AEKey.class, int.class);
+        what.setAccessible(true);
+        what.invoke(amount, 3, ITEM, 10);
+        check(id + ": amount shown", 10L, ((LongStockMenu) amount).biggerstacks$getInitialAmount());
+        check(id + ": largest amount", Long.MAX_VALUE, ((LongStockMenu) amount).biggerstacks$getMaxAmount());
+        ((LongStockMenu) amount).biggerstacks$confirm(BIG);
+        check(id + ": long amount set", BIG, logic.getConfig().getAmount(3));
+        logic.getConfig().clear();
+
+        var saved = be.saveWithFullMetadata();
+        be.load(saved);
+        check(id + ": saved", 4 * W, stored());
+        level.destroyBlock(pos, true);
+        check(id + ": broken", 4 * W, MachineTest.dropped(level, pos, Items.COBBLESTONE));
     }
 
     void connect() {

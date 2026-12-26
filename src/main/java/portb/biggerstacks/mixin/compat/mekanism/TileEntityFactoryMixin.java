@@ -25,9 +25,10 @@ import portb.biggerstacks.longstack.LongStorage;
 
 /**
  * A factory's auto-sort adds up its input slots in an int. This one takes over when they hold more than the window.
- * The priority puts it before other mods' replacements of the same method, which count in ints as well.
+ * Of several injections at the head the one with the lowest priority runs first: this one has to come before other mods'
+ * replacements of the same method, which count in ints as well.
  */
-@Mixin(value = TileEntityFactory.class, remap = false, priority = 2000)
+@Mixin(value = TileEntityFactory.class, remap = false, priority = 500)
 public abstract class TileEntityFactoryMixin {
     @Shadow
     protected TileEntityFactory.ProcessInfo[] processInfoSlots;

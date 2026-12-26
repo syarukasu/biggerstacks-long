@@ -147,6 +147,13 @@ public final class SelfTest {
 
     private void run(ServerStartedEvent event) {
         ServerLevel level = event.getServer().overworld();
+        if (Boolean.getBoolean("biggerstacks.selftest.addons")) {
+            step(() -> rules(level));
+            step(() -> AddonTest.run(level, new BlockPos(level.getSharedSpawnPos().getX() + 8, 200, level.getSharedSpawnPos().getZ())));
+            step(() -> AddonTest.astral(level, new BlockPos(level.getSharedSpawnPos().getX() + 8, 200, level.getSharedSpawnPos().getZ())));
+            finish(event.getServer());
+            return;
+        }
         for (Section section : List.<Section>of(this::rules, this::stacks, this::menus, this::handlers, this::world, this::mods, MachineTest::run)) {
             try {
                 section.run(level);
