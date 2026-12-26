@@ -260,7 +260,8 @@ final class ClientTest {
                     () -> check("stock amount set in the screen", 5_000_000_000_000L, stockAmount.get())));
         }
         if (ModList.get().isLoaded("mekanism")) {
-            steps.addAll(List.of(() -> onServer(player -> ScreenSetup.placeBlock(player, "mekanism:crusher")), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }, () -> { }, () -> shot("crusher"),
+            steps.addAll(List.of(() -> onServer(player -> ScreenSetup.placeBlock(player, "mekanism:crusher")), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }, () -> { }, () -> shot("crusher"), () -> hoverItem(Items.COBBLESTONE), () -> shot("tooltip"),
+                    () -> check("the last line of a tooltip is the count", true, lastLine().contains("7,654,321,000,000")),
                     () -> sameMenu("crusher"), () -> clickItem(Items.COBBLESTONE, 0, ClickType.QUICK_MOVE), () -> { }, () -> sameMenu("crusher, shift click"),
                     () -> clickItem(Items.COBBLESTONE, 0, ClickType.QUICK_MOVE), () -> { }, () -> sameMenu("crusher, shift click back")));
         }
@@ -315,6 +316,17 @@ final class ClientTest {
             }
         }
         throw new IllegalStateException("no " + item);
+    }
+
+    private void hoverItem(Item item) {
+        var screen = (AbstractContainerScreen<?>) minecraft.screen;
+        hover(screen, screen.getMenu().slots.stream().filter(slot -> slot.getItem().is(item)).findFirst().orElseThrow());
+    }
+
+    private String lastLine() {
+        var stack = minecraft.player.containerMenu.slots.stream().map(Slot::getItem).filter(item -> item.is(Items.COBBLESTONE)).findFirst().orElseThrow();
+        var lines = stack.getTooltipLines(minecraft.player, TooltipFlag.NORMAL);
+        return lines.get(lines.size() - 1).getString();
     }
 
     private void pressFirst() {
