@@ -37,7 +37,7 @@ final class Ae2Test {
     private Ae2Test() {
     }
 
-    private static final class Storage implements MEStorage {
+    static final class Storage implements MEStorage {
         final KeyCounter items = new KeyCounter();
 
         @Override

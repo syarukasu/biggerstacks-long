@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -146,7 +147,14 @@ public final class SelfTest {
 
     private void run(ServerStartedEvent event) {
         ServerLevel level = event.getServer().overworld();
-        for (Section section : List.<Section>of(this::rules, this::stacks, this::menus, this::handlers, this::world, this::mods)) {
+        if (Boolean.getBoolean("biggerstacks.selftest.addons")) {
+            step(() -> rules(level));
+            step(() -> AddonTest.run(level, new BlockPos(level.getSharedSpawnPos().getX() + 8, 200, level.getSharedSpawnPos().getZ())));
+            step(() -> AddonTest.astral(level, new BlockPos(level.getSharedSpawnPos().getX() + 8, 200, level.getSharedSpawnPos().getZ())));
+            finish(event.getServer());
+            return;
+        }
+        for (Section section : List.<Section>of(this::rules, this::stacks, this::menus, this::handlers, this::world, this::mods, MachineTest::run)) {
             try {
                 section.run(level);
             } catch (Throwable problem) {
@@ -154,8 +162,59 @@ public final class SelfTest {
                 LOGGER.error("FAIL section", problem);
             }
         }
+        if (!ModList.get().isLoaded("ae2")) {
+            finish(event.getServer());
+            return;
+        }
+        InterfaceTest test = new InterfaceTest(level);
+        step(test::alone);
+        after(event.getServer(), 60, test::connect, () -> after(event.getServer(), 200, test::stocked,
+                () -> after(event.getServer(), 200, test::emptied, () -> craft(event.getServer(), level))));
+    }
+
+    private void craft(MinecraftServer server, ServerLevel level) {
+        if (!ModList.get().isLoaded("mekanism")) {
+            finish(server);
+            return;
+        }
+        CraftTest test = new CraftTest(level);
+        step(test::build);
+        after(server, 60, test::order, () -> after(server, 60, test::submit, () -> after(server, 500, test::look,
+                () -> after(server, 1, test::crush, () -> after(server, 60, test::done, () -> finish(server))))));
+    }
+
+    private interface Step {
+        void run() throws Exception;
+    }
+
+    private static void step(Step step) {
+        try {
+            step.run();
+        } catch (Throwable problem) {
+            failed++;
+            LOGGER.error("FAIL section", problem);
+        }
+    }
+
+    /** Lets the server run for a while before the next step. */
+    private static void after(MinecraftServer server, int ticks, Step step, Runnable next) {
+        MinecraftForge.EVENT_BUS.register(new Object() {
+            private int left = ticks;
+
+            @SubscribeEvent
+            public void tick(TickEvent.ServerTickEvent event) {
+                if (event.phase == TickEvent.Phase.END && --left == 0) {
+                    MinecraftForge.EVENT_BUS.unregister(this);
+                    step(step);
+                    next.run();
+                }
+            }
+        });
+    }
+
+    private static void finish(MinecraftServer server) {
         LOGGER.info("SELFTEST {} passed, {} failed", passed, failed);
-        event.getServer().halt(false);
+        server.halt(false);
     }
 
     private interface Section {

@@ -31,12 +31,19 @@ Going back to upstream is possible, but every stack above 1,073,741,823 is cut d
 | Where | Per slot |
 | --- | --- |
 | Player inventory, cursor, ender chest | long |
-| Vanilla chests, barrels, shulker boxes, hoppers, dispensers, droppers, chest and hopper minecarts, chest boats | long |
+| Vanilla chests, barrels, shulker boxes, hoppers, dispensers, droppers, furnaces, chest and hopper minecarts, chest boats | long |
+| Iron Chests | long |
+| AE2 interfaces and pattern providers (items they hold), and the amount an interface keeps in stock | long |
+| Mekanism: input, output and plain storage slots of machines and factories, with auto-sort | long |
 | Containers of other mods built on Forge's `ItemStackHandler`, unless they replace its storing | long, can be turned off |
 | Dropped items | a drop keeps its amount; merging on the ground beyond the window is off by default |
-| Everything else (crafting grids, furnaces, AE2 interfaces, Mekanism, ...) | 1,073,741,823, as upstream |
+| Everything else (crafting grids, Modular Routers, Mekanism's energy and upgrade slots, ...) | 1,073,741,823, as upstream |
 
 - Pipes and machines move up to 1,073,741,823 items at a time and can fill a slot beyond that.
+- AE2 (storage buses, pattern providers) sees the full amount in the storages above and moves long amounts in one step.
+- Machines of Mekanism Extras, Evolved Mekanism, Mekanism: More Machine and Astral Mekanism & Energistics work too: slots of
+  Mekanism's own kinds hold longs, factories with slots of their own about 1,073,741,823 or up to an int, and their auto-sort loses nothing.
+- Mekanism's bins keep their own capacity per tier, which its config sets.
 - AE2 terminals store a long stack from the cursor or by shift click in one go.
 - If another mod empties the cursor or a slot of the player after it handled the window only, the rest is given back.
 - A mod that copies the contents of its `ItemStackHandler` when its block is broken drops at most the window. If you meet
@@ -50,6 +57,7 @@ dropped its buffer in portions of 10 to 30 items, which are millions of entities
 ## For other mods
 
 `portb.biggerstacks.longstack.LongStacks` has `total`, `limit`, `grow`, `shrink` and `split` in longs.
+Take items out of a menu slot with `take`, never by changing `slot.getItem()`: some slots only show a copy of what they hold.
 
 ## Building
 

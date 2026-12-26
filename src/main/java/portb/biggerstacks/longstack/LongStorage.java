@@ -8,7 +8,10 @@
 package portb.biggerstacks.longstack;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.ToLongBiFunction;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -20,17 +23,22 @@ import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.DropperBlockEntity;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.SmokerBlockEntity;
 import net.minecraft.world.level.block.entity.TrappedChestBlockEntity;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 import net.minecraftforge.items.wrapper.InvWrapper;
+import net.minecraftforge.items.wrapper.SidedInvWrapper;
 import portb.biggerstacks.config.ServerConfig;
 
 /**
@@ -42,8 +50,24 @@ public final class LongStorage {
     private static final Set<Class<?>> CONTAINERS = Set.of(
             Inventory.class, PlayerEnderChestContainer.class, SimpleContainer.class, CompoundContainer.class,
             ChestBlockEntity.class, TrappedChestBlockEntity.class, BarrelBlockEntity.class,
+            FurnaceBlockEntity.class, BlastFurnaceBlockEntity.class, SmokerBlockEntity.class,
             ShulkerBoxBlockEntity.class, HopperBlockEntity.class, DispenserBlockEntity.class,
             DropperBlockEntity.class, MinecartChest.class, MinecartHopper.class, ChestBoat.class);
+
+    /** Containers of other mods whose code is known to keep and drop the stacks themselves. */
+    private static final ClassValue<Boolean> KNOWN_CONTAINER = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return CONTAINERS.contains(type)
+                    || type.getName().startsWith("com.progwml6.ironchest.common.block.")
+                    && RandomizableContainerBlockEntity.class.isAssignableFrom(type);
+        }
+    };
+
+    /** Slots of other mods, by the compat classes: the limit for a stack, or -1 for a slot they do not know. */
+    private static final List<ToLongBiFunction<Slot, ItemStack>> SLOT_RULES = new CopyOnWriteArrayList<>();
+
+    private static final List<HandlerRule> HANDLER_RULES = new CopyOnWriteArrayList<>();
 
     private static final Set<String> STORAGE_METHODS = Set.of(
             "getStackInSlot", "setStackInSlot", "insertItem", "extractItem", "getStackLimit", "serializeNBT", "deserializeNBT");
@@ -70,8 +94,12 @@ public final class LongStorage {
     private LongStorage() {
     }
 
+    public static void addSlotRule(ToLongBiFunction<Slot, ItemStack> rule) {
+        SLOT_RULES.add(rule);
+    }
+
     public static boolean isLong(Container container) {
-        return CONTAINERS.contains(container.getClass());
+        return KNOWN_CONTAINER.get(container.getClass());
     }
 
     public static boolean isLong(IItemHandler handler) {
@@ -79,6 +107,31 @@ public final class LongStorage {
             return ServerConfig.get().longItemHandlers.get() && STANDARD_HANDLER.get(handler.getClass());
         }
         return handler instanceof InvWrapper wrapper && isLong(wrapper.getInv());
+    }
+
+    /** The limit of a handler that is not one of Forge's or vanilla's, by the compat classes, or -1. */
+    public interface HandlerRule {
+        long limit(IItemHandler handler, int slot, ItemStack stack);
+    }
+
+    public static void addHandlerRule(HandlerRule rule) {
+        HANDLER_RULES.add(rule);
+    }
+
+    /**
+     * The most items of this kind a slot of the handler may hold if it keeps long stacks, else -1. Such a slot returns
+     * the stack it really holds from {@code getStackInSlot}.
+     */
+    public static long limit(IItemHandler handler, int slot, ItemStack stack) {
+        for (HandlerRule rule : HANDLER_RULES) {
+            long limit = rule.limit(handler, slot, stack);
+            if (limit >= 0) {
+                return limit > LongStacks.WINDOW ? limit : -1;
+            }
+        }
+        boolean known = handler instanceof SidedInvWrapper sided ? isLong(((SidedInvWrapperAccess) sided).biggerstacks$getInv()) : isLong(handler);
+        long limit = LongStacks.limit(stack);
+        return known && limit > LongStacks.WINDOW && handler.getSlotLimit(slot) >= LongStacks.WINDOW ? limit : -1;
     }
 
     private static boolean isLong(Slot slot) {
@@ -98,19 +151,26 @@ public final class LongStorage {
         if (visible < LongStacks.WINDOW) {
             return visible;
         }
+        for (ToLongBiFunction<Slot, ItemStack> rule : SLOT_RULES) {
+            long limit = rule.applyAsLong(slot, stack);
+            if (limit >= 0) {
+                return limit;
+            }
+        }
         long limit = LongStacks.limit(stack);
         return limit > LongStacks.WINDOW && isLong(slot) ? limit : visible;
     }
 
-    /** Whether a slot whose window is full has room beyond it. */
-    public static boolean hasRoomBeyondWindow(ItemStack existing, int slotLimit) {
-        return existing.getCount() >= LongStacks.WINDOW
+    /** Whether adding so many items would fill a slot's window, and the slot has room beyond it. */
+    public static boolean hasRoomBeyondWindow(ItemStack existing, int adding, int slotLimit) {
+        return (long) existing.getCount() + adding > LongStacks.WINDOW
+                && !existing.isEmpty()
                 && slotLimit >= LongStacks.WINDOW
                 && LongStacks.total(existing) < LongStacks.limit(existing);
     }
 
     /**
-     * Inserts into a stack whose window is full, as {@code IItemHandler.insertItem} would.
+     * Inserts into a stack whose window is full or fills up, as {@code IItemHandler.insertItem} would.
      * Callers only know the int count, so no more than that is taken.
      */
     public static ItemStack insertBeyondWindow(ItemStack existing, ItemStack stack, boolean simulate) {

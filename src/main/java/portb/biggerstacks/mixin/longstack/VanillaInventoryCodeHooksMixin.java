@@ -24,7 +24,7 @@ public abstract class VanillaInventoryCodeHooksMixin {
             return;
         }
         for (int slot = 0; slot < handler.getSlots(); slot++) {
-            if (LongStorage.hasRoomBeyondWindow(handler.getStackInSlot(slot), handler.getSlotLimit(slot))) {
+            if (LongStorage.hasRoomBeyondWindow(handler.getStackInSlot(slot), 1, handler.getSlotLimit(slot))) {
                 cir.setReturnValue(false);
                 return;
             }

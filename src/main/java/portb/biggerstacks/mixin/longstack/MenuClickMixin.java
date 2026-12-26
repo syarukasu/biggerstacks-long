@@ -84,12 +84,9 @@ public abstract class MenuClickMixin {
         }
 
         if (cursor.isEmpty()) {
-            if (slot.mayPickup(player) && slot.allowModification(player)) {
+            if (slot.mayPickup(player)) {
                 long total = LongStacks.total(inSlot);
-                ItemStack taken = LongStacks.split(inSlot, all ? total : total - total / 2);
-                if (inSlot.isEmpty()) {
-                    slot.setByPlayer(ItemStack.EMPTY);
-                }
+                ItemStack taken = LongStacks.take(slot, all ? total : total - total / 2);
                 setCarried(taken);
                 slot.onTake(player, taken);
             }
@@ -191,11 +188,8 @@ public abstract class MenuClickMixin {
             long moved = Math.min(LongStacks.total(inSlot), limit - LongStacks.total(cursor));
             if (moved > 0 && ItemStack.isSameItemSameTags(inSlot, cursor) && slot.mayPickup(player)
                     && slot.allowModification(player) && canTakeItemForPickAll(cursor, slot)) {
-                ItemStack taken = LongStacks.split(inSlot, moved);
-                if (inSlot.isEmpty()) {
-                    slot.setByPlayer(ItemStack.EMPTY);
-                }
-                LongStacks.grow(cursor, moved);
+                ItemStack taken = LongStacks.take(slot, moved);
+                LongStacks.grow(cursor, LongStacks.total(taken));
                 slot.onTake(player, taken);
             }
         }
@@ -203,7 +197,8 @@ public abstract class MenuClickMixin {
 
     @Inject(method = "moveItemStackTo", at = @At("HEAD"), cancellable = true)
     private void moveLongStack(ItemStack stack, int start, int end, boolean reverse, CallbackInfoReturnable<Boolean> cir) {
-        if (LongStacks.limit(stack) <= LongStacks.WINDOW) {
+        // A stack that only shows a slot's content is not what the caller would shrink; let it move a window.
+        if (LongStacks.limit(stack) <= LongStacks.WINDOW || LongStacks.isView(stack)) {
             return;
         }
         boolean moved = false;
@@ -214,7 +209,7 @@ public abstract class MenuClickMixin {
                 long amount = Math.min(LongStacks.total(stack), LongStorage.limit(slot, stack) - LongStacks.total(inSlot));
                 if (amount > 0) {
                     LongStacks.shrink(stack, amount);
-                    LongStacks.grow(inSlot, amount);
+                    LongStacks.put(slot, stack, amount);
                     slot.setChanged();
                     moved = true;
                 }

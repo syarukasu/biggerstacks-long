@@ -36,7 +36,7 @@ public abstract class HopperMixin {
     @Inject(method = "tryMoveInItem", at = @At("HEAD"), cancellable = true)
     private static void insertBeyondWindow(Container from, Container to, ItemStack stack, int slot, Direction side, CallbackInfoReturnable<ItemStack> cir) {
         ItemStack existing = to.getItem(slot);
-        if (LongStorage.hasRoomBeyondWindow(existing, to.getMaxStackSize()) && LongStorage.isLong(to)
+        if (LongStorage.hasRoomBeyondWindow(existing, stack.getCount(), to.getMaxStackSize()) && LongStorage.isLong(to)
                 && LongStorage.canStack(existing, stack) && canPlaceItemInContainer(to, stack, slot, side)) {
             ItemStack rest = LongStorage.insertBeyondWindow(existing, stack, false);
             to.setChanged();
@@ -52,7 +52,7 @@ public abstract class HopperMixin {
         int size = container instanceof WorldlyContainer worldly ? worldly.getSlotsForFace(side).length : container.getContainerSize();
         for (int i = 0; i < size; i++) {
             int slot = container instanceof WorldlyContainer worldly ? worldly.getSlotsForFace(side)[i] : i;
-            if (LongStorage.hasRoomBeyondWindow(container.getItem(slot), container.getMaxStackSize())) {
+            if (LongStorage.hasRoomBeyondWindow(container.getItem(slot), 1, container.getMaxStackSize())) {
                 cir.setReturnValue(false);
                 return;
             }

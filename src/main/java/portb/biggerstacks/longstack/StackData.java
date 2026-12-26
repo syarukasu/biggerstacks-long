@@ -18,6 +18,11 @@ public final class StackData {
     public long originOverflow;
     /** The list, menu or entity that holds this stack; null once it was taken out and not put anywhere yet. */
     public Object owner;
+    /**
+     * Set on a stack that a slot made up to show what it holds. Changing such a stack changes nothing in the slot, so
+     * items may only be taken from it through {@link LongStacks#take}.
+     */
+    public boolean view;
     /** Counts the times this stack was put somewhere. */
     public int placements;
 }
