@@ -18,6 +18,8 @@ public final class LongAmounts {
     private static final Pattern NUMBER = Pattern.compile("\\d{1,40}");
     private static final BigInteger MAX = BigInteger.valueOf(Long.MAX_VALUE);
 
+    private static final String[] UNITS = {"K", "M", "B", "T", "Qa", "Qi"};
+
     private LongAmounts() {
     }
 
@@ -37,5 +39,28 @@ public final class LongAmounts {
             return OptionalLong.empty();
         }
         return value.signum() > 0 ? OptionalLong.of(value.min(MAX).longValue()) : OptionalLong.empty();
+    }
+
+    /**
+     * A count for an item slot, all of similar width: {@code 999}, {@code 1.5K}, {@code 54T}, {@code 9.2Qi}.
+     * Rounds down, so that it never shows more than there is.
+     */
+    public static String shorten(long count) {
+        if (count < 1000) {
+            return Long.toString(count);
+        }
+        int unit = -1;
+        long size = 1;
+        while (count / size >= 1000) {
+            size *= 1000;
+            unit++;
+        }
+        long whole = count / size;
+        if (unit == 4 && whole >= 100) {
+            // "999Qa" is the only one too wide for a slot.
+            return "0." + whole / 100 + UNITS[5];
+        }
+        long tenth = count % size / (size / 10);
+        return whole + (whole < 10 && tenth > 0 ? "." + tenth : "") + UNITS[unit];
     }
 }

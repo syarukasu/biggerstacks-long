@@ -15,11 +15,14 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
@@ -46,7 +49,14 @@ final class ClientTest {
                     this::afterMerge, minecraft::stop));
             return;
         }
+        if (System.getProperty("biggerstacks.selftest.ae2only") != null) {
+            steps.addAll(List.of(this::fill, this::openInventory));
+            ae2Steps();
+            steps.add(minecraft::stop);
+            return;
+        }
         steps.addAll(List.of(this::fill, this::openInventory, this::synced, this::tooltip, this::hover, () -> shot("inventory"),
+                () -> guiScale(3), () -> shot("inventory_3"), () -> guiScale(4), () -> shot("inventory_4"), () -> guiScale(2),
                 () -> click(36 + 6, 0, ClickType.PICKUP), () -> same("take all"),
                 () -> click(20, 1, ClickType.PICKUP), () -> click(21, 0, ClickType.PICKUP), () -> same("place"),
                 () -> click(21, 0, ClickType.QUICK_MOVE), () -> same("shift click"),
@@ -55,8 +65,14 @@ final class ClientTest {
         if (ModList.get().isLoaded("stack64_taker")) {
             steps.addAll(List.of(this::openTaker, () -> type("2^40"), () -> shot("taker"), () -> type("2^"), () -> shot("taker_invalid"),
                     () -> type("2^40"), () -> press("\u00d72"), () -> check("Stack64 Taker x2", "" + (1L << 41), box().getValue()),
+                    () -> press("\u00d710"), () -> check("Stack64 Taker x10", "" + (10L << 41), box().getValue()),
+                    () -> press("\u00f72"), () -> press("\u00f710"), () -> check("back by /2 and /10", "" + (1L << 40), box().getValue()),
+                    () -> type("9223372036854775807"), () -> press("\u00d710"),
+                    () -> check("x10 stops at the maximum", "9223372036854775807", box().getValue()),
+                    () -> type("5"), () -> press("\u00f710"), () -> check("/10 stops at 1", "1", box().getValue()),
                     () -> press("screen.stack64_taker.amount.max"), () -> shot("taker_max"),
                     () -> type("2^33"), () -> press("screen.stack64_taker.amount.save"), this::hover, this::take, this::taken));
+            holdSteps();
         }
         steps.add(() -> {
             LOGGER.info("CLIENT TEST done");
@@ -68,7 +84,7 @@ final class ClientTest {
         if (event.phase != TickEvent.Phase.END || minecraft.player == null || --wait > 0) {
             return;
         }
-        wait = 20;
+        wait = 10;
         Runnable step = steps.poll();
         if (step != null) {
             try {
@@ -86,6 +102,7 @@ final class ClientTest {
     private void fill() {
         minecraft.getSingleplayerServer().execute(() -> {
             ServerPlayer player = serverPlayer();
+            minecraft.getSingleplayerServer().setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
             player.setGameMode(GameType.SURVIVAL);
             SelfTest.fillInventory(player);
         });
@@ -120,6 +137,11 @@ final class ClientTest {
             sum += stack.is(Items.DIAMOND) ? total(stack) : 0;
         }
         check("all diamonds still there", Long.MAX_VALUE, sum);
+    }
+
+    private void guiScale(int scale) {
+        minecraft.options.guiScale().set(scale);
+        minecraft.resizeDisplay();
     }
 
     private void hover() {
@@ -181,6 +203,147 @@ final class ClientTest {
         }
     }
 
+    private static final int COAL = 36 + 7;
+    private static final int TAKE_BUTTON = 3;
+
+    /** The take key of Stack64 Taker, held down: through the same methods GLFW calls. */
+    private void holdSteps() {
+        Runnable putBack = () -> click(COAL, 0, ClickType.PICKUP);
+        Runnable press = () -> mouse(true);
+        Runnable release = () -> mouse(false);
+        steps.addAll(List.of(putBack, this::hoverCoal,
+                press, release, () -> cursorHolds("a short press", 1L << 33), putBack,
+                press, () -> scroll(1), () -> { }, () -> shot("hold_scroll"), () -> cursorHolds("nothing before the release", 0), release,
+                () -> cursorHolds("scrolled up once", 1L << 34), putBack,
+                press, () -> scroll(-3), release, () -> cursorHolds("scrolled down three times", 1L << 31), putBack,
+                press, () -> shift(true), () -> scroll(1), () -> shift(false), release, () -> cursorHolds("Shift and scroll", 10L << 31), putBack,
+                press, () -> typeKeys("5000"), () -> shot("hold_typed"), release, () -> cursorHolds("typed 5000", 5000), putBack,
+                press, () -> typeKeys("2^20"), () -> shot("hold_power"), release, () -> cursorHolds("typed 2^20", 1L << 20), putBack,
+                press, () -> typeKeys("2^"), release, () -> cursorHolds("unfinished 2^", 0),
+                press, () -> scroll(1), () -> key(GLFW.GLFW_KEY_ESCAPE), release, () -> cursorHolds("Esc", 0),
+                press, release, () -> cursorHolds("the amount is kept", 1L << 20), putBack, () -> { },
+                () -> same("holding the take key"),
+                press, () -> typeKeys("64"), release, () -> cursorHolds("64", 64),
+                press, release, () -> cursorHolds("pressed again: 64 more", 128),
+                () -> {
+                    // Faster than the server answers.
+                    for (int i = 0; i < 3; i++) {
+                        mouse(true);
+                        mouse(false);
+                    }
+                }, () -> cursorHolds("three quick presses more", 320),
+                press, () -> shot("hold_add"), release, () -> cursorHolds("and one more", 384), putBack,
+                press, () -> scroll(60), release, () -> cursorHolds("scrolled up to all there is", 1L << 40), putBack,
+                press, () -> typeKeys("2^50"), () -> shot("hold_over"), release, () -> cursorHolds("typed more than there is", 1L << 40), putBack,
+                press, () -> scroll(-1), release, () -> cursorHolds("one notch down from too much", 1L << 39), putBack,
+                press, () -> scroll(-1), () -> button(1, true), () -> button(1, false), release, () -> cursorHolds("right click cancels", 0),
+                () -> check("all coal is back", 1L << 40, total(minecraft.player.inventoryMenu.getSlot(COAL).getItem())),
+                () -> hoverSlot(37), press, () -> scroll(-1), release, () -> cursorHolds("one notch down from 1500", 1024),
+                () -> click(37, 0, ClickType.PICKUP), press, () -> shot("hold_first"), () -> { }, () -> { }, () -> { }, () -> shot("hold_help"),
+                () -> key(GLFW.GLFW_KEY_ESCAPE), release, () -> same("all of it")));
+        ae2Steps();
+    }
+
+    private void ae2Steps() {
+        Runnable press = () -> mouse(true);
+        Runnable release = () -> mouse(false);
+        if (ModList.get().isLoaded("ae2")) {
+            steps.addAll(List.of(this::giveCell, () -> { }, this::openCell, () -> { }, () -> { }, this::hoverRepoSlot, press, () -> scroll(1), () -> shot("hold_ae2"), release, () -> { },
+                    () -> check("take key in AE2: one notch up from 1024", 2048L, total(minecraft.player.containerMenu.getCarried())),
+                    press, release, () -> { },
+                    () -> check("take key in AE2: pressed again", 4096L, total(minecraft.player.containerMenu.getCarried())),
+                    press, () -> scroll(60), () -> shot("hold_ae2_all"), release, () -> { },
+                    () -> check("take key in AE2: all of it", 5_000L, total(minecraft.player.containerMenu.getCarried())),
+                    () -> check("the server agrees", 5_000L, total(serverPlayer().containerMenu.getCarried()))));
+        }
+    }
+
+    private void cursorHolds(String what, long amount) {
+        check("take key: " + what, amount, total(minecraft.player.inventoryMenu.getCarried()));
+        check("the inventory is still open", true, minecraft.screen instanceof InventoryScreen);
+    }
+
+    private void input(Object handler, String method, Class<?>[] types, Object... arguments) {
+        try {
+            net.minecraftforge.fml.util.ObfuscationReflectionHelper.findMethod((Class<?>) handler.getClass(), method, types).invoke(handler, arguments);
+        } catch (ReflectiveOperationException problem) {
+            throw new IllegalStateException(problem);
+        }
+    }
+
+    private long window() {
+        return minecraft.getWindow().getWindow();
+    }
+
+    private void giveCell() {
+        minecraft.setScreen(null);
+        minecraft.getSingleplayerServer().execute(() -> Ae2Test.givePortableCell(serverPlayer()));
+    }
+
+    private void openCell() {
+        minecraft.gameMode.useItem(minecraft.player, InteractionHand.MAIN_HAND);
+    }
+
+    private void hoverRepoSlot() {
+        for (Slot slot : minecraft.player.containerMenu.slots) {
+            if (slot.getClass().getSimpleName().equals("RepoSlot")) {
+                hover((AbstractContainerScreen<?>) minecraft.screen, slot);
+                return;
+            }
+        }
+        throw new IllegalStateException("No terminal: " + minecraft.screen + ", server has " + serverPlayer().containerMenu
+                + ", in hand " + serverPlayer().getMainHandItem() + ", sneaking " + serverPlayer().isShiftKeyDown());
+    }
+
+    private void hoverCoal() {
+        hoverSlot(COAL);
+    }
+
+    private void hoverSlot(int index) {
+        hover((InventoryScreen) minecraft.screen, minecraft.player.inventoryMenu.getSlot(index));
+    }
+
+    private void hover(AbstractContainerScreen<?> screen, Slot slot) {
+        double scale = minecraft.getWindow().getGuiScale();
+        input(minecraft.mouseHandler, "m_91561_", new Class<?>[]{long.class, double.class, double.class}, window(),
+                (screen.getGuiLeft() + slot.x + 8) * scale, (screen.getGuiTop() + slot.y + 8) * scale);
+    }
+
+    private void mouse(boolean down) {
+        button(TAKE_BUTTON, down);
+    }
+
+    private void button(int button, boolean down) {
+        input(minecraft.mouseHandler, "m_91530_", new Class<?>[]{long.class, int.class, int.class, int.class}, window(), button, down ? 1 : 0, 0);
+    }
+
+    private void scroll(double delta) {
+        input(minecraft.mouseHandler, "m_91526_", new Class<?>[]{long.class, double.class, double.class}, window(), 0.0, delta);
+    }
+
+    private void key(int key) {
+        minecraft.keyboardHandler.keyPress(window(), key, 0, 1, 0);
+        minecraft.keyboardHandler.keyPress(window(), key, 0, 0, 0);
+    }
+
+    private void typeKeys(String text) {
+        for (char c : text.toCharArray()) {
+            if (c != '^') {
+                key(c); // GLFW's codes of the digit keys are their ASCII codes
+            }
+            input(minecraft.keyboardHandler, "m_90889_", new Class<?>[]{long.class, int.class, int.class}, window(), (int) c, 0);
+        }
+    }
+
+    /** Shift is read from the window system, so it has to be a real key. */
+    private void shift(boolean down) {
+        try {
+            new ProcessBuilder("xdotool", down ? "keydown" : "keyup", "shift").start().waitFor();
+        } catch (java.io.IOException | InterruptedException problem) {
+            throw new IllegalStateException(problem);
+        }
+    }
+
     private void openTaker() {
         openInventory();
         try {
@@ -200,7 +363,8 @@ final class ClientTest {
         double x = screen.getGuiLeft() + slot.x + 8;
         double y = screen.getGuiTop() + slot.y + 8;
         screen.render(new net.minecraft.client.gui.GuiGraphics(minecraft, minecraft.renderBuffers().bufferSource()), (int) x, (int) y, 0);
-        screen.mouseClicked(x, y, 3);
+        screen.mouseClicked(x, y, TAKE_BUTTON);
+        mouse(false);
     }
 
     private void taken() {

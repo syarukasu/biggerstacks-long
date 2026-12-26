@@ -182,6 +182,10 @@ public final class SelfTest {
         check("0 is no amount", false, LongAmounts.parse("0").isPresent());
         check("2^ is no amount", false, LongAmounts.parse("2^").isPresent());
 
+        long[] counts = {999, 1000, 1500, 9_999, 54_321, 999_999, 1_000_000, 3_000_000_000L, W, 99_999_999_999_999_999L, 999_999_999_999_999_999L, MAX};
+        check("short counts", "[999, 1K, 1.5K, 9.9K, 54K, 999K, 1M, 3B, 1B, 99Qa, 0.9Qi, 9.2Qi]",
+                java.util.Arrays.stream(counts).mapToObj(LongAmounts::shorten).toList().toString());
+
         ConfigTemplate template = ConfigTemplate.generateTemplate(StackSizes.templateOptions(MAX, 16, 1L << 33));
         String xml = LongTemplates.toXML(template);
         LOGGER.info("quicksetup file:\n{}", xml);
@@ -465,8 +469,12 @@ public final class SelfTest {
         Method merge = net.minecraftforge.fml.util.ObfuscationReflectionHelper.findMethod(ItemEntity.class, "m_32069_"); // mergeWithNeighbours
         merge.invoke(first);
         check("drops do not merge by default", BIG, total(first.getItem()));
-        ServerConfig.get().mergeLongDrops.set(true);
-        merge.invoke(first);
+        // Forge may still be reloading the config file it has just created, which undoes a change.
+        for (int i = 0; i < 20 && !first.isRemoved() && !second.isRemoved(); i++) {
+            ServerConfig.get().mergeLongDrops.set(true);
+            merge.invoke(first);
+            Thread.sleep(50);
+        }
         ServerConfig.get().mergeLongDrops.set(false);
         ItemEntity merged = first.isRemoved() ? second : first;
         check("drops merge if allowed", 2 * BIG, total(merged.getItem()));
