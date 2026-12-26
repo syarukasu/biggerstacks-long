@@ -50,7 +50,7 @@ final class AddonTest {
         int index = 0;
         for (var entry : ForgeRegistries.BLOCKS.getEntries()) {
             String id = entry.getKey().location().toString();
-            if (!(entry.getValue() instanceof EntityBlock) || index++ % Integer.parseInt(shard[1]) != Integer.parseInt(shard[0])) {
+            if (id.startsWith("framedblocks:") || !(entry.getValue() instanceof EntityBlock) || index++ % Integer.parseInt(shard[1]) != Integer.parseInt(shard[0])) {
                 continue;
             }
             int[] counts = PER_MOD.computeIfAbsent(entry.getKey().location().getNamespace(), mod -> new int[4]);

@@ -349,6 +349,16 @@ public final class SelfTest {
         menu.clicked(8, 0, ClickType.SWAP, player);
         check("and puts it back", BIG + W - 1, total(chest.getItem(8)));
 
+        // Creative players.
+        chest.clearContent();
+        chest.setItem(0, dirt(3));
+        player.getAbilities().instabuild = true;
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(0, 2, ClickType.CLONE, player);
+        check("middle click makes a full stack", MAX, total(menu.getCarried()));
+        menu.setCarried(ItemStack.EMPTY);
+        player.getAbilities().instabuild = false;
+
         // Limits below Long.MAX_VALUE.
         chest.clearContent();
         chest.setItem(0, of(new ItemStack(Items.IRON_INGOT), 4_000_000_000L));
@@ -589,6 +599,7 @@ public final class SelfTest {
         player.containerMenu = table;
         table.getSlot(1).set(new ItemStack(Items.OAK_LOG, 3));
         for (int i = 1; i <= 3; i++) {
+            CraftingTest.settle();
             takeSlot(player, 6, 0, 64L);
             check("planks after craft " + i, 4L * i, total(table.getCarried()));
             check("logs after craft " + i, 3L - i, total(table.getSlot(1).getItem()));

@@ -10,6 +10,7 @@ package portb.biggerstacks.longstack;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -32,7 +33,14 @@ import net.minecraftforge.event.ForgeEventFactory;
 public final class BulkCraft {
     private static final int VANILLA_CRAFTS = 64;
     /** Where the rest cannot be calculated, a click ends after what fills an inventory in vanilla; the next one goes on. */
-    private static final int MOST_CRAFTS = 64 * 36;
+    public static final int MOST_CRAFTS = 64 * 36;
+
+    /** Terminals of storage networks look for the ingredients of every single craft. */
+    public static final int ITEMS_IN_TERMINALS = 1024;
+
+    // FastWorkbench gives the vanilla menus its own classes, which keep the items as vanilla does.
+    private static final String FAST_GRID = "dev.shadowsoffire.fastbench.util.CraftingInventoryExt";
+    private static final String FAST_RESULT = "dev.shadowsoffire.fastbench.util.CraftResultSlotExt";
 
     /** What a mixin on ResultSlot tells. */
     public interface Grid {
@@ -45,11 +53,25 @@ public final class BulkCraft {
     private BulkCraft() {
     }
 
+    public static boolean isPlainGrid(Container grid) {
+        return grid.getClass() == TransientCraftingContainer.class || grid.getClass().getName().equals(FAST_GRID);
+    }
+
+    private static boolean isFast(Slot slot) {
+        return slot.getClass().getName().equals(FAST_RESULT);
+    }
+
     /** @return whether this was such a click; vanilla has to do all others. */
     public static boolean shiftClick(AbstractContainerMenu menu, int id, Player player) {
         Slot slot = menu.getSlot(id);
         if (!slot.hasItem() || slot.mayPlace(slot.getItem()) || !slot.mayPickup(player)) {
             return false;
+        }
+        if (isFast(slot)) {
+            // One call crafts as long as it can.
+            craftRest(menu, slot, player, VANILLA_CRAFTS);
+            menu.quickMoveStack(player, id);
+            return true;
         }
         ItemStack first = slot.getItem().copy();
         for (int crafts = 1; ; crafts++) {
@@ -58,20 +80,20 @@ public final class BulkCraft {
                 return true;
             }
             if (crafts == VANILLA_CRAFTS && ItemStack.matches(first, slot.getItem())) {
-                craftRest(menu, slot, player);
+                craftRest(menu, slot, player, 1);
             }
         }
     }
 
-    /** All crafts but the last, which vanilla does as it empties the slots. */
-    private static void craftRest(AbstractContainerMenu menu, Slot slot, Player player) {
+    /** All crafts but the last ones, which vanilla does as it empties the slots. */
+    private static void craftRest(AbstractContainerMenu menu, Slot slot, Player player, int last) {
         List<Use> uses = uses(menu, slot, player);
         if (uses == null) {
             return;
         }
         long crafts = Long.MAX_VALUE;
         for (Use use : uses) {
-            crafts = Math.min(crafts, LongStacks.total(use.ingredient) - 1);
+            crafts = Math.min(crafts, LongStacks.total(use.ingredient) - last);
             crafts = Math.min(crafts, Long.MAX_VALUE / Math.max(1, use.back.getCount()));
         }
         ItemStack result = slot.getItem().copy();
@@ -116,12 +138,12 @@ public final class BulkCraft {
             return uses;
         }
         // Exact classes: others may take their ingredients from elsewhere.
-        if (slot.getClass() != ResultSlot.class || !(slot.container instanceof RecipeHolder holder)) {
+        if (slot.getClass() != ResultSlot.class && !isFast(slot) || !(slot.container instanceof RecipeHolder holder)) {
             return null;
         }
         CraftingContainer grid = ((Grid) slot).biggerstacks$getGrid();
         Recipe<?> recipe = holder.getRecipeUsed();
-        if (grid.getClass() != TransientCraftingContainer.class || recipe == null || recipe.isSpecial()) {
+        if (!isPlainGrid(grid) || recipe == null || recipe.isSpecial()) {
             return null;
         }
         ForgeHooks.setCraftingPlayer(player);

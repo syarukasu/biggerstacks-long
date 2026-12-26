@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import portb.biggerstacks.longstack.BulkCraft;
 
 @Mixin(value = CraftingTermSlot.class, remap = false)
 public abstract class CraftingTermSlotMixin {
@@ -21,6 +22,6 @@ public abstract class CraftingTermSlotMixin {
     @Redirect(method = "doClick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getMaxStackSize()I", remap = true))
     private int craftsPerClick(ItemStack result, InventoryAction action, Player player) {
         // AE2 crafts 36 stacks for the last of its actions.
-        return Math.min(result.getMaxStackSize(), action == InventoryAction.CRAFT_ALL ? 64 : 1024);
+        return Math.min(result.getMaxStackSize(), action == InventoryAction.CRAFT_ALL ? 64 : BulkCraft.ITEMS_IN_TERMINALS);
     }
 }

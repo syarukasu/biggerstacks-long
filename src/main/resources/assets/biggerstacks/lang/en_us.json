@@ -1,5 +1,5 @@
 {
-  "biggerstacks.exact.count": "Exact Count: %s",
+  "biggerstacks.exact.count": "Count: %s",
   "biggerstacks.enchbox.alt": "Enchanted books stack limit",
   "biggerstacks.potsbox.alt": "Potions stack limit",
   "biggerstacks.normalbox.alt": "Normal items stack limit",

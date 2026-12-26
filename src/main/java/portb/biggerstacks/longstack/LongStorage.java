@@ -24,7 +24,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.StonecutterMenu;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity;
@@ -105,7 +104,7 @@ public final class LongStorage {
     }
 
     public static boolean isLong(Container container) {
-        if (container instanceof CraftingGrid grid && container.getClass() == TransientCraftingContainer.class) {
+        if (container instanceof CraftingGrid grid && BulkCraft.isPlainGrid(container)) {
             // Menus of other mods may take care of their grids in some other way.
             Class<?> menu = grid.biggerstacks$getMenu() == null ? null : grid.biggerstacks$getMenu().getClass();
             return menu == CraftingMenu.class || menu == InventoryMenu.class;

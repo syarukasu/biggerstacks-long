@@ -33,6 +33,16 @@ public abstract class RecipeTransferMixin {
         }
     }
 
+    @Inject(method = "takeItemsFromInventory(Lnet/minecraft/world/entity/player/Player;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZ)Ljava/util/Map;",
+            at = @At("HEAD"), cancellable = true, require = 0, expect = 0)
+    private static void takeAtOnce(Player player, List<?> required, List<Slot> grid, List<Slot> inventory, boolean completeSets, boolean most,
+                                   CallbackInfoReturnable<Map<Slot, ItemStack>> cir) {
+        Map<Slot, ItemStack> taken = most ? JeiTransfer.take(player, required, grid, inventory, completeSets) : null;
+        if (taken != null) {
+            cir.setReturnValue(taken);
+        }
+    }
+
     @Inject(method = "clearCraftingGrid(Ljava/util/List;Lnet/minecraft/world/entity/player/Player;)Ljava/util/List;", at = @At("HEAD"), require = 0, expect = 0)
     private static void giveOverflow(List<Slot> grid, Player player, CallbackInfoReturnable<List<ItemStack>> cir) {
         JeiTransfer.giveOverflow(grid, player);

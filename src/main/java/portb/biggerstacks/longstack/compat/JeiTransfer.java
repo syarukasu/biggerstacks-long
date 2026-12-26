@@ -7,9 +7,10 @@
 
 package portb.biggerstacks.longstack.compat;
 
-import java.lang.reflect.RecordComponent;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,40 +25,60 @@ public final class JeiTransfer {
     /** Up to so many sets JEI may do on its own. */
     private static final int FEW = 1024;
 
+    /** So many of an item for one slot of the grid, and where JEI saw them. */
+    private record Need(Slot target, Slot seen, ItemStack item, int count) {
+    }
+
     private static final class Kind {
         final ItemStack item;
-        final List<Slot> targets = new ArrayList<>();
+        final Map<Slot, Integer> targets = new LinkedHashMap<>();
         final Set<Slot> sources = new LinkedHashSet<>();
-        long each;
+        long sets;
 
         Kind(ItemStack item) {
             this.item = item;
+        }
+
+        long perSet() {
+            return targets.values().stream().mapToLong(Integer::longValue).sum();
         }
     }
 
     private JeiTransfer() {
     }
 
-    /**
-     * @param required JEI's own record for each slot of the grid: the slot where it saw the item, and one of it
-     * @return what was taken for each slot of the grid, or null if JEI should do it
-     */
+    /** Older versions of JEI: for each slot of the grid the slot where it saw the item, and one of it. */
     public static Map<Slot, ItemStack> take(Player player, Map<Slot, ?> required, List<Slot> grid, List<Slot> inventory, boolean completeSets) {
+        List<Need> needs = new ArrayList<>();
+        required.forEach((target, record) -> needs.add(new Need(target, component(record, "hint", Slot.class), component(record, "stack", ItemStack.class), 1)));
+        return take(needs, player, grid, inventory, completeSets);
+    }
+
+    /** Newer versions: a list of records, with the slot of the grid and the count for each craft in them. */
+    public static Map<Slot, ItemStack> take(Player player, List<?> required, List<Slot> grid, List<Slot> inventory, boolean completeSets) {
+        List<Need> needs = new ArrayList<>();
+        for (Object record : required) {
+            ItemStack stack = component(record, "stack", ItemStack.class);
+            needs.add(new Need(component(record, "recipeSlot", Slot.class), component(record, "hint", Slot.class), stack, stack == null ? 0 : stack.getCount()));
+        }
+        return take(needs, player, grid, inventory, completeSets);
+    }
+
+    /** @return what was taken for each slot of the grid, or null if JEI should do it */
+    private static Map<Slot, ItemStack> take(List<Need> needs, Player player, List<Slot> grid, List<Slot> inventory, boolean completeSets) {
         List<Kind> kinds = new ArrayList<>();
-        for (Map.Entry<Slot, ?> entry : required.entrySet()) {
-            ItemStack item = component(entry.getValue(), ItemStack.class);
-            Slot seen = component(entry.getValue(), Slot.class);
-            if (item == null || seen == null) {
+        for (Need need : needs) {
+            if (need.item == null || need.seen == null || need.target == null || need.count <= 0) {
                 return null;
             }
-            Kind kind = kinds.stream().filter(k -> ItemStack.isSameItemSameTags(k.item, item)).findFirst().orElse(null);
+            Kind kind = kinds.stream().filter(k -> ItemStack.isSameItemSameTags(k.item, need.item)).findFirst().orElse(null);
             if (kind == null) {
-                kind = new Kind(item);
+                kind = new Kind(need.item);
                 kinds.add(kind);
                 kind.sources.addAll(grid);
             }
-            kind.targets.add(entry.getKey());
-            kind.sources.add(seen);
+            kind.targets.merge(need.target, need.count, Integer::sum);
+            kind.sources.add(need.seen);
         }
         long most = 0;
         long least = Long.MAX_VALUE;
@@ -69,20 +90,18 @@ public final class JeiTransfer {
                 long count = LongStacks.total(slot.getItem());
                 total = count > Long.MAX_VALUE - total ? Long.MAX_VALUE : total + count;
             }
-            kind.each = total / kind.targets.size();
-            for (Slot target : kind.targets) {
-                kind.each = Math.min(kind.each, target.getMaxStackSize(kind.item));
-            }
-            most = Math.max(most, kind.each);
-            least = Math.min(least, kind.each);
+            kind.sets = total / kind.perSet();
+            kind.targets.forEach((target, count) -> kind.sets = Math.min(kind.sets, target.getMaxStackSize(kind.item) / count));
+            most = Math.max(most, kind.sets);
+            least = Math.min(least, kind.sets);
         }
         if (least <= 0 || (completeSets ? least : most) <= FEW) {
             return null;
         }
         Map<Slot, ItemStack> taken = new HashMap<>();
         for (Kind kind : kinds) {
-            long each = completeSets ? least : kind.each;
-            long left = each * kind.targets.size();
+            long sets = completeSets ? least : kind.sets;
+            long left = sets * kind.perSet();
             for (Slot slot : kind.sources) {
                 long amount = Math.min(left, LongStacks.total(slot.getItem()));
                 if (amount > 0) {
@@ -90,9 +109,7 @@ public final class JeiTransfer {
                     left -= amount;
                 }
             }
-            for (Slot target : kind.targets) {
-                taken.put(target, kind.item.copyWithCount((int) each));
-            }
+            kind.targets.forEach((target, count) -> taken.put(target, kind.item.copyWithCount((int) (sets * count))));
         }
         return taken;
     }
@@ -111,19 +128,13 @@ public final class JeiTransfer {
         }
     }
 
-    private static <T> T component(Object value, Class<T> type) {
-        if (value != null && value.getClass().isRecord()) {
-            for (RecordComponent component : value.getClass().getRecordComponents()) {
-                if (component.getType() == type) {
-                    try {
-                        component.getAccessor().setAccessible(true);
-                        return type.cast(component.getAccessor().invoke(value));
-                    } catch (ReflectiveOperationException unknown) {
-                        return null;
-                    }
-                }
-            }
+    private static <T> T component(Object record, String name, Class<T> type) {
+        try {
+            Method method = record.getClass().getDeclaredMethod(name);
+            method.setAccessible(true);
+            return type.cast(method.invoke(record));
+        } catch (ReflectiveOperationException | ClassCastException unknown) {
+            return null;
         }
-        return null;
     }
 }

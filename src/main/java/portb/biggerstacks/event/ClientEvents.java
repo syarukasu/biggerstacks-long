@@ -9,7 +9,6 @@ package portb.biggerstacks.event;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut;
@@ -32,19 +31,17 @@ public class ClientEvents {
       priority = EventPriority.LOWEST
    )
    public static void showExactItemStackCount(ItemTooltipEvent event) {
-      if (ClientConfig.enableNumberShortening.get()) {
-         ItemStack stack = event.getItemStack();
-         if (LongStacks.total(stack) > 1000) {
-            event.getToolTip()
-               .add(
-                  1,
-                  Component.translatable(
-                        "biggerstacks.exact.count",
-                        Component.literal(Constants.TOOLTIP_NUMBER_FORMAT.format(LongStacks.total(stack))).withStyle(ClientConfig.getNumberColour())
-                     )
-                     .withStyle(ChatFormatting.GRAY)
-               );
-         }
+      long count = LongStacks.total(event.getItemStack());
+      if (count >= 1000) {
+         // The last line, below what other mods add.
+         event.getToolTip()
+            .add(
+               Component.translatable(
+                     "biggerstacks.exact.count",
+                     Component.literal(Constants.TOOLTIP_NUMBER_FORMAT.format(count)).withStyle(ClientConfig.getNumberColour())
+                  )
+                  .withStyle(ChatFormatting.GRAY)
+            );
       }
    }
 

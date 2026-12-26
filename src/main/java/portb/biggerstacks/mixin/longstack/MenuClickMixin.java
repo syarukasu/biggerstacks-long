@@ -66,6 +66,11 @@ public abstract class MenuClickMixin {
                 handled = biggerstacks$pickup(slots.get(slotId), button == 0, player);
             } else if (type == ClickType.SWAP) {
                 handled = biggerstacks$swap(slots.get(slotId), player.getInventory().getItem(button));
+            } else if (type == ClickType.CLONE && player.getAbilities().instabuild && getCarried().isEmpty()
+                    && LongStacks.limit(slots.get(slotId).getItem()) > LongStacks.WINDOW) {
+                ItemStack stack = slots.get(slotId).getItem();
+                setCarried(LongStacks.full(stack, stack.getMaxStackSize()));
+                handled = true;
             } else if (type == ClickType.QUICK_MOVE && (button == 0 || button == 1)) {
                 handled = BulkCraft.shiftClick((AbstractContainerMenu) (Object) this, slotId, player);
             }
