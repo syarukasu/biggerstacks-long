@@ -15,6 +15,7 @@ import appeng.api.stacks.KeyCounter;
 import appeng.me.storage.ExternalStorageFacade;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandlerModifiable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -54,7 +55,9 @@ public abstract class ItemHandlerFacadeMixin extends ExternalStorageFacade {
             long more = Math.min(amount - done, room - accepted);
             if (accepted == chunk && more > 0) {
                 if (!simulate) {
-                    LongStacks.grow(handler.getStackInSlot(slot), more);
+                    ItemStack inSlot = handler.getStackInSlot(slot);
+                    LongStacks.grow(inSlot, more);
+                    biggerstacks$syncSlot(slot, inSlot);
                 }
                 done += more;
             }
@@ -81,12 +84,21 @@ public abstract class ItemHandlerFacadeMixin extends ExternalStorageFacade {
             long more = Math.min(amount - done, left);
             if (taken == chunk && more > 0) {
                 if (!simulate) {
-                    LongStacks.shrink(handler.getStackInSlot(slot), more);
+                    ItemStack inSlot = handler.getStackInSlot(slot);
+                    LongStacks.shrink(inSlot, more);
+                    biggerstacks$syncSlot(slot, inSlot.isEmpty() ? ItemStack.EMPTY : inSlot);
                 }
                 done += more;
             }
         }
         return biggerstacks$changed(done, simulate);
+    }
+
+    @Unique
+    private void biggerstacks$syncSlot(int slot, ItemStack stack) {
+        if (handler instanceof IItemHandlerModifiable modifiable) {
+            modifiable.setStackInSlot(slot, stack);
+        }
     }
 
     @Unique

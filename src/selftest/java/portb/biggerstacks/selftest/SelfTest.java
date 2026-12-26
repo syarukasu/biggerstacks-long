@@ -285,6 +285,9 @@ public final class SelfTest {
         check("sent and received", BIG, total(buffer.readItem()));
         check("empty stack received", true, buffer.readItem().isEmpty());
         check("small stack received", 7L, total(buffer.readItem()));
+        // Stacks from before the limit was lowered are still there, and the client has to know.
+        buffer.writeItem(of(new ItemStack(Items.IRON_INGOT), 8_000_000_000L));
+        check("a stack over its limit received", 8_000_000_000L, total(buffer.readItem()));
         check("nothing left in the packet", 0, buffer.readableBytes());
         check("matches sees the overflow", false, ItemStack.matches(dirt(BIG), dirt(BIG + 1)));
         ItemStack original = dirt(BIG);
@@ -348,6 +351,25 @@ public final class SelfTest {
         check("number key takes it whole", BIG + W - 1, total(player.getInventory().getItem(0)));
         menu.clicked(8, 0, ClickType.SWAP, player);
         check("and puts it back", BIG + W - 1, total(chest.getItem(8)));
+
+        // Int code that puts a copy back, after the stack it was made from has changed.
+        chest.clearContent();
+        chest.setItem(0, dirt(BIG));
+        ItemStack backup = chest.getItem(0).copy();
+        chest.getItem(0).shrink(5);
+        chest.setItem(0, backup);
+        check("undoing with a copy", BIG, total(chest.getItem(0)));
+        ItemStack changed = chest.getItem(0).copy();
+        ItemStack part = chest.getItem(0).split(5);
+        changed.shrink(part.getCount());
+        chest.setItem(0, changed);
+        check("a changed copy takes the place", BIG - 5, total(chest.getItem(0)));
+
+        // What a broken or hostile client may send.
+        for (int[] click : new int[][]{{0, 99}, {0, -7}, {0, 41}}) {
+            menu.clicked(click[0], click[1], ClickType.SWAP, player);
+        }
+        check("number keys that do not exist do nothing", BIG - 5, total(chest.getItem(0)));
 
         // Creative players.
         chest.clearContent();

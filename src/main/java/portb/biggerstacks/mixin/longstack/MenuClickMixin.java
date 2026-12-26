@@ -65,7 +65,10 @@ public abstract class MenuClickMixin {
             if (type == ClickType.PICKUP && (button == 0 || button == 1)) {
                 handled = biggerstacks$pickup(slots.get(slotId), button == 0, player);
             } else if (type == ClickType.SWAP) {
-                handled = biggerstacks$swap(slots.get(slotId), player.getInventory().getItem(button));
+                // Mods that sort inventories use more than the number keys. A slot that does not exist, which only a
+                // broken client can ask for, makes vanilla throw or lose the item.
+                handled = button < 0 || button >= player.getInventory().getContainerSize()
+                        || biggerstacks$swap(slots.get(slotId), player.getInventory().getItem(button));
             } else if (type == ClickType.CLONE && player.getAbilities().instabuild && getCarried().isEmpty()
                     && LongStacks.limit(slots.get(slotId).getItem()) > LongStacks.WINDOW) {
                 ItemStack stack = slots.get(slotId).getItem();
@@ -183,7 +186,7 @@ public abstract class MenuClickMixin {
     @Inject(method = "doClick", at = @At("RETURN"))
     private void collectBeyondWindow(int slotId, int button, ClickType type, Player player, CallbackInfo ci) {
         ItemStack cursor = getCarried();
-        if (type != ClickType.PICKUP_ALL || slotId < 0 || cursor.getCount() < LongStacks.WINDOW) {
+        if (type != ClickType.PICKUP_ALL || slotId < 0 || slotId >= slots.size() || cursor.getCount() < LongStacks.WINDOW) {
             return;
         }
         Slot clicked = slots.get(slotId);

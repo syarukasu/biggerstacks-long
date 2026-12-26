@@ -116,7 +116,9 @@ public abstract class TileEntityFactoryMixin {
             if (LongStacks.total(stack) == amount) {
                 continue;
             }
-            if (stack.isEmpty()) {
+            if (amount <= 0) {
+                slot.setStackUnchecked(ItemStack.EMPTY);
+            } else if (stack.isEmpty()) {
                 slot.setStackUnchecked(LongStacks.copyWithTotal(kind, amount));
             } else {
                 LongStacks.setTotal(stack, amount);

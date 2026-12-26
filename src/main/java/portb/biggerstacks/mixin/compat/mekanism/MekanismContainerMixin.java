@@ -56,7 +56,7 @@ public abstract class MekanismContainerMixin extends AbstractContainerMenu {
     private void moveLongStack(Player player, int index, CallbackInfoReturnable<ItemStack> cir) {
         Slot slot = slots.get(index);
         ItemStack stack = slot.getItem();
-        if (stack.isEmpty() || LongStacks.limit(stack) <= LongStacks.WINDOW) {
+        if (stack.isEmpty() || LongStacks.limit(stack) <= LongStacks.WINDOW || !slot.mayPickup(player)) {
             return;
         }
         SelectedWindowData window = player.level().isClientSide ? getSelectedWindow() : getSelectedWindow(player.getUUID());
@@ -72,7 +72,7 @@ public abstract class MekanismContainerMixin extends AbstractContainerMenu {
             rest = biggerstacks$fill(mainInventorySlots, slot, rest, true, window);
         } else {
             rest = biggerstacks$fill(inventoryContainerSlots, slot, rest, false, window);
-            if (rest == total) {
+            if (rest > 0) {
                 rest = biggerstacks$fill(inventoryContainerSlots, slot, rest, true, window);
             }
             if (rest == total) {

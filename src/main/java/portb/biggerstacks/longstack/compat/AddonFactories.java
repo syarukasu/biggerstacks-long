@@ -13,12 +13,16 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import mekanism.api.Action;
 import mekanism.api.AutomationType;
+import mekanism.api.inventory.IInventorySlot;
 import mekanism.common.inventory.slot.BasicInventorySlot;
+import mekanism.common.inventory.slot.InputInventorySlot;
 import mekanism.common.tile.base.TileEntityMekanism;
 import net.minecraft.world.item.ItemStack;
+import portb.biggerstacks.BiggerStacks;
 import portb.biggerstacks.longstack.LongStacks;
 import portb.biggerstacks.longstack.LongStorage;
 
@@ -31,6 +35,7 @@ public final class AddonFactories {
     private static final String PROCESSES = "processInfoSlots";
     private static final Map<Class<?>, Field> FIELDS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> INPUTS = new ConcurrentHashMap<>();
+    private static final Set<Class<?>> UNSUPPORTED = ConcurrentHashMap.newKeySet();
 
     private AddonFactories() {
     }
@@ -38,6 +43,9 @@ public final class AddonFactories {
     /** @return whether the add-on's own code must not run, as an int is too small for the sum. */
     public static boolean sort(Object factory) {
         List<BasicInventorySlot> inputs = inputs(factory);
+        if (inputs == null) {
+            return tooMuchForAnInt(factory);
+        }
         long total = 0;
         boolean overflow = false;
         for (BasicInventorySlot slot : inputs) {
@@ -54,6 +62,22 @@ public final class AddonFactories {
             }
         }
         return true;
+    }
+
+    /** For a factory of an unknown build: its own sort may go on, unless it would throw items away. */
+    private static boolean tooMuchForAnInt(Object factory) {
+        long total = 0;
+        if (factory instanceof TileEntityMekanism tile) {
+            for (IInventorySlot slot : tile.getInventorySlots(null)) {
+                if (slot instanceof InputInventorySlot) {
+                    if (LongStacks.hasOverflow(slot.getStack())) {
+                        return true;
+                    }
+                    total += slot.getStack().getCount();
+                }
+            }
+        }
+        return total > Integer.MAX_VALUE;
     }
 
     private static void share(List<BasicInventorySlot> inputs, int first, boolean[] done) {
@@ -96,16 +120,26 @@ public final class AddonFactories {
     }
 
     private static List<BasicInventorySlot> inputs(Object factory) {
+        Class<?> factoryClass = factory.getClass();
+        if (UNSUPPORTED.contains(factoryClass)) {
+            return null;
+        }
         try {
-            Object processes = FIELDS.computeIfAbsent(factory.getClass(), AddonFactories::field).get(factory);
+            Object processes = FIELDS.computeIfAbsent(factoryClass, AddonFactories::field).get(factory);
+            if (processes == null) {
+                return null;
+            }
             List<BasicInventorySlot> inputs = new ArrayList<>();
             for (int i = 0; i < Array.getLength(processes); i++) {
                 Object process = Array.get(processes, i);
                 inputs.add((BasicInventorySlot) INPUTS.computeIfAbsent(process.getClass(), AddonFactories::input).invoke(process));
             }
             return inputs;
-        } catch (ReflectiveOperationException changed) {
-            throw new IllegalStateException("Unknown kind of factory: " + factory.getClass().getName(), changed);
+        } catch (ReflectiveOperationException | IllegalStateException | ClassCastException changed) {
+            if (UNSUPPORTED.add(factoryClass)) {
+                BiggerStacks.LOGGER.warn("No auto-sort of long stacks for the unknown factory {}", factoryClass.getName(), changed);
+            }
+            return null;
         }
     }
 

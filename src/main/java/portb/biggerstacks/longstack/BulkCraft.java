@@ -146,9 +146,13 @@ public final class BulkCraft {
         if (!isPlainGrid(grid) || recipe == null || recipe.isSpecial()) {
             return null;
         }
+        NonNullList<ItemStack> remaining;
         ForgeHooks.setCraftingPlayer(player);
-        NonNullList<ItemStack> remaining = player.level().getRecipeManager().getRemainingItemsFor(RecipeType.CRAFTING, grid, player.level());
-        ForgeHooks.setCraftingPlayer(null);
+        try {
+            remaining = player.level().getRecipeManager().getRemainingItemsFor(RecipeType.CRAFTING, grid, player.level());
+        } finally {
+            ForgeHooks.setCraftingPlayer(null);
+        }
         for (int i = 0; i < remaining.size(); i++) {
             ItemStack ingredient = grid.getItem(i);
             ItemStack back = remaining.get(i);

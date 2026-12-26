@@ -13,9 +13,9 @@ import portb.configlib.xml.Rule;
 import portb.configlib.xml.RuleSet;
 
 public class StackSizeRules {
-   public static int maxRegisteredItemStackSize = 64;
-   private static RuleSet ruleSet;
-   private static int maxRuleStackSize = 64;
+   public static volatile int maxRegisteredItemStackSize = 64;
+   private static volatile RuleSet ruleSet;
+   private static volatile int maxRuleStackSize = 64;
 
    public static RuleSet getRuleSet() {
       return ruleSet;
