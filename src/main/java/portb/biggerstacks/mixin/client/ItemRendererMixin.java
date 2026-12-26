@@ -9,9 +9,7 @@ package portb.biggerstacks.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
-import java.math.BigDecimal;
-import java.math.MathContext;
-import java.text.DecimalFormat;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.Font.DisplayMode;
@@ -24,52 +22,29 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import portb.biggerstacks.config.ClientConfig;
+import portb.biggerstacks.longstack.LongAmounts;
 import portb.biggerstacks.longstack.LongStacks;
 
 @Mixin({GuiGraphics.class})
 public abstract class ItemRendererMixin {
-   private static final DecimalFormat QUINTILLION_FORMAT = new DecimalFormat("#.##'Qi'");
-   private static final DecimalFormat QUADRILLION_FORMAT = new DecimalFormat("#.##'Qa'");
-   private static final DecimalFormat TRILLION_FORMAT = new DecimalFormat("#.##T");
-   private static final DecimalFormat BILLION_FORMAT = new DecimalFormat("#.##B");
-   private static final DecimalFormat MILLION_FORMAT = new DecimalFormat("#.##M");
-   private static final DecimalFormat THOUSAND_FORMAT = new DecimalFormat("#.##K");
+   /** Shortened counts are at most this wide, apart from a pixel or two. */
+   private static final float LARGEST_SCALE = 2.0F / 3.0F;
 
    private static String getStringForBigStackCount(long count) {
-      if (ClientConfig.enableNumberShortening.get()) {
-         BigDecimal decimal = new BigDecimal(count).round(new MathContext(3));
-         double value = decimal.doubleValue();
-         if (value >= 1.0E18) {
-            return QUINTILLION_FORMAT.format(value / 1.0E18);
-         }
-
-         if (value >= 1.0E15) {
-            return QUADRILLION_FORMAT.format(value / 1.0E15);
-         }
-
-         if (value >= 1.0E12) {
-            return TRILLION_FORMAT.format(value / 1.0E12);
-         }
-
-         if (value >= 1.0E9) {
-            return BILLION_FORMAT.format(value / 1.0E9);
-         }
-
-         if (value >= 1000000.0) {
-            return MILLION_FORMAT.format(value / 1000000.0);
-         }
-
-         if (value > 1000.0) {
-            return THOUSAND_FORMAT.format(value / 1000.0);
-         }
-      }
-
-      return String.valueOf(count);
+      return ClientConfig.enableNumberShortening.get() ? LongAmounts.shorten(count) : String.valueOf(count);
    }
 
-   private static double calculateStringScale(Font font, String countString) {
+   /** One size for every count, whatever its digits: the largest that fits and keeps the font's pixels even. */
+   private static float getCountScale() {
+      double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+      double pixels = Math.floor(guiScale * LARGEST_SCALE);
+      return pixels < 1.0 ? LARGEST_SCALE : (float)(pixels / guiScale);
+   }
+
+   private static float calculateStringScale(Font font, String countString) {
+      // Only text that is not shortened, that is with the shortening turned off or from another mod, has to shrink.
       int width = font.width(countString);
-      return width < 16 ? 1.0 : 16.0 / (double)width;
+      return width * LARGEST_SCALE <= 18.0F ? getCountScale() : Math.min(getCountScale(), 16.0F / width);
    }
 
    @Redirect(
@@ -103,7 +78,7 @@ public abstract class ItemRendererMixin {
    private void renderText(Font font, ItemStack itemStack, int x, int y, String alternateCount, CallbackInfo ci) {
       PoseStack poseStack = ((GuiGraphics)(Object)this).pose();
       String text = alternateCount == null ? getStringForBigStackCount(LongStacks.total(itemStack)) : alternateCount;
-      float scale = (float)calculateStringScale(font, text);
+      float scale = calculateStringScale(font, text);
       float inverseScale = 1.0F / scale;
       float xTransform = (float)(x + 16) * inverseScale - (float)font.width(text) + 1.0F;
       float yTransform = (float)(y + 16) * inverseScale - 9.0F + 2.0F;

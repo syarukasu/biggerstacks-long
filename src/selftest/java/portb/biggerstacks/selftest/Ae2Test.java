@@ -10,6 +10,9 @@ import appeng.api.config.PowerMultiplier;
 import appeng.api.implementations.menuobjects.IPortableTerminal;
 import appeng.api.implementations.menuobjects.ItemMenuHost;
 import appeng.api.networking.security.IActionSource;
+import appeng.api.implementations.items.IAEItemPowerStorage;
+import appeng.api.storage.StorageCells;
+import appeng.core.definitions.AEItems;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.KeyCounter;
@@ -21,6 +24,8 @@ import appeng.menu.me.common.MEStorageMenu;
 import appeng.util.ConfigManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -96,6 +101,14 @@ final class Ae2Test {
         public ItemStack getMainMenuIcon() {
             return getItemStack();
         }
+    }
+
+    /** Hands out a charged portable cell with 5,000 cobblestone, few enough for its battery. */
+    static void givePortableCell(ServerPlayer player) {
+        ItemStack cell = AEItems.PORTABLE_ITEM_CELL64K.stack();
+        ((IAEItemPowerStorage) cell.getItem()).injectAEPower(cell, 1_000_000, Actionable.MODULATE);
+        StorageCells.getCellInventory(cell, null).insert(AEItemKey.of(Items.COBBLESTONE), 5_000, Actionable.MODULATE, IActionSource.empty());
+        player.setItemInHand(InteractionHand.MAIN_HAND, cell);
     }
 
     static void run(FakePlayer player) throws Exception {
