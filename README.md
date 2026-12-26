@@ -33,17 +33,21 @@ Going back to upstream is possible, but every stack above 1,073,741,823 is cut d
 | Player inventory, cursor, ender chest | long |
 | Vanilla chests, barrels, shulker boxes, hoppers, dispensers, droppers, furnaces, chest and hopper minecarts, chest boats | long |
 | Iron Chests | long |
+| Crafting tables, the player's own 2x2 grid, stonecutters | long |
 | AE2 interfaces and pattern providers (items they hold), and the amount an interface keeps in stock | long |
 | Mekanism: input, output and plain storage slots of machines and factories, with auto-sort | long |
 | Containers of other mods built on Forge's `ItemStackHandler`, unless they replace its storing | long, can be turned off |
 | Dropped items | a drop keeps its amount; merging on the ground beyond the window is off by default |
-| Everything else (crafting grids, Modular Routers, Mekanism's energy and upgrade slots, ...) | 1,073,741,823, as upstream |
+| Everything else (anvils, Modular Routers, Mekanism's energy and upgrade slots, ...) | 1,073,741,823, as upstream |
 
 - Pipes and machines move up to 1,073,741,823 items at a time and can fill a slot beyond that.
 - AE2 (storage buses, pattern providers) sees the full amount in the storages above and moves long amounts in one step.
 - Machines of Mekanism Extras, Evolved Mekanism, Mekanism: More Machine and Astral Mekanism & Energistics work too: slots of
   Mekanism's own kinds hold longs, factories with slots of their own about 1,073,741,823 or up to an int, and their auto-sort loses nothing.
 - Mekanism's bins keep their own capacity per tier, which its config sets.
+- A shift click on the output of a crafting table or stonecutter is one calculation, however many ingredients there are.
+  Recipes that cannot be calculated stop after 2,304 crafts per click. JEI's shift click on "+" moves all at once, up to 1,073,741,823 per slot.
+- A shift click in an AE2 crafting terminal makes up to 1,024 items, as AE2 looks through the network for each of them.
 - AE2 terminals store a long stack from the cursor or by shift click in one go.
 - If another mod empties the cursor or a slot of the player after it handled the window only, the rest is given back.
 - A mod that copies the contents of its `ItemStackHandler` when its block is broken drops at most the window. If you meet

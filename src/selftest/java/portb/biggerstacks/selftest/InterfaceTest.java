@@ -55,6 +55,7 @@ final class InterfaceTest {
     }
 
     void alone() throws Exception {
+        craftingTerminal();
         alone("ae2:interface");
         if (net.minecraftforge.fml.ModList.get().isLoaded("megacells")) {
             alone("megacells:mega_interface");
@@ -100,6 +101,32 @@ final class InterfaceTest {
         check(id + ": saved", 4 * W, stored());
         level.destroyBlock(pos, true);
         check(id + ": broken", 4 * W, MachineTest.dropped(level, pos, Items.COBBLESTONE));
+    }
+
+    /** A shift click on the output of a crafting terminal, which looks through the network for every craft. */
+    private void craftingTerminal() {
+        Ae2Test.Storage storage = new Ae2Test.Storage();
+        AEItemKey log = AEItemKey.of(Items.OAK_LOG);
+        storage.items.add(log, BIG);
+        var grid = new appeng.util.inv.AppEngInternalInventory(9);
+        grid.setItemDirect(0, new ItemStack(Items.OAK_LOG));
+        var terminal = (appeng.helpers.IMenuCraftingPacket) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{appeng.helpers.IMenuCraftingPacket.class},
+                (proxy, method, arguments) -> method.getReturnType() == boolean.class ? (Object) false : method.getName().equals("getViewCells") ? java.util.List.of() : null);
+        var slot = new appeng.menu.slot.CraftingTermSlot(player, appeng.api.networking.security.IActionSource.ofPlayer(player), (amount, mode, multiplier) -> amount,
+                storage, grid, grid, terminal);
+        InterfaceMenu menu = new InterfaceMenu(InterfaceMenu.TYPE, 44, player.getInventory(), (InterfaceBlockEntity) MachineTest.place(level, pos, "ae2:interface"));
+        slot.setMenu(menu);
+        slot.set(new ItemStack(Items.OAK_PLANKS, 4));
+        player.getInventory().clearContent();
+        long start = System.nanoTime();
+        slot.doClick(appeng.helpers.InventoryAction.CRAFT_SHIFT, player);
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        check("crafting terminal: shift click makes", 1024L, Clicks.held(player, Items.OAK_PLANKS));
+        check("crafting terminal: and uses", BIG - 256, storage.items.get(log));
+        check("crafting terminal: takes no time (" + ms + " ms)", true, ms < 3000);
+        player.getInventory().clearContent();
+        level.removeBlock(pos, false);
     }
 
     void connect() {

@@ -50,6 +50,13 @@ final class ScreenSetup {
         }
     }
 
+    static void placeTable(ServerPlayer player, String id) {
+        player.closeContainer();
+        player.getInventory().clearContent();
+        player.level().setBlockAndUpdate(pos(player), net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation(id)).defaultBlockState());
+        player.getInventory().setItem(0, of(new ItemStack(Items.OAK_LOG), AMOUNT));
+    }
+
     static void openBlock(ServerPlayer player) {
         BlockPos pos = pos(player);
         player.level().getBlockState(pos).use(player.level(), player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));

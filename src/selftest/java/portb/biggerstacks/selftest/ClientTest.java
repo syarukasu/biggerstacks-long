@@ -262,6 +262,9 @@ final class ClientTest {
                     () -> sameMenu("crusher"), () -> clickItem(Items.COBBLESTONE, 0, ClickType.QUICK_MOVE), () -> { }, () -> sameMenu("crusher, shift click"),
                     () -> clickItem(Items.COBBLESTONE, 0, ClickType.QUICK_MOVE), () -> { }, () -> sameMenu("crusher, shift click back")));
         }
+        steps.addAll(List.of(() -> onServer(player -> ScreenSetup.placeTable(player, "minecraft:crafting_table")), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }, () -> { },
+                () -> clickItem(Items.OAK_LOG, 0, ClickType.QUICK_MOVE), () -> { }, () -> shot("crafting_table"), () -> sameMenu("crafting table"),
+                () -> clickItem(Items.OAK_PLANKS, 0, ClickType.QUICK_MOVE), () -> { }, () -> { }, () -> shot("crafting_table_done"), () -> sameMenu("crafting table, shift click")));
         steps.addAll(List.of(() -> onServer(player -> ScreenSetup.placeBlock(player, "minecraft:furnace")), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }, () -> shot("furnace"),
                 () -> sameMenu("furnace")));
         if (ModList.get().isLoaded("ironchest")) {

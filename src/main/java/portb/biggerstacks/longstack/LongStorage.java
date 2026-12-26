@@ -21,6 +21,10 @@ import net.minecraft.world.entity.vehicle.MinecartChest;
 import net.minecraft.world.entity.vehicle.MinecartHopper;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.StonecutterMenu;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity;
@@ -59,6 +63,8 @@ public final class LongStorage {
         @Override
         protected Boolean computeValue(Class<?> type) {
             return CONTAINERS.contains(type)
+                    // The input of a stonecutter, an anonymous class in both mappings.
+                    || type.getEnclosingClass() == StonecutterMenu.class && type.getSuperclass() == SimpleContainer.class
                     || type.getName().startsWith("com.progwml6.ironchest.common.block.")
                     && RandomizableContainerBlockEntity.class.isAssignableFrom(type);
         }
@@ -99,6 +105,11 @@ public final class LongStorage {
     }
 
     public static boolean isLong(Container container) {
+        if (container instanceof CraftingGrid grid && container.getClass() == TransientCraftingContainer.class) {
+            // Menus of other mods may take care of their grids in some other way.
+            Class<?> menu = grid.biggerstacks$getMenu() == null ? null : grid.biggerstacks$getMenu().getClass();
+            return menu == CraftingMenu.class || menu == InventoryMenu.class;
+        }
         return KNOWN_CONTAINER.get(container.getClass());
     }
 
