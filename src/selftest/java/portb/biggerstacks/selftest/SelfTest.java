@@ -20,6 +20,15 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.npc.ClientSideMerchant;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.FurnaceMenu;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
@@ -502,7 +511,62 @@ public final class SelfTest {
             takeSlot(player, 5, 1, 64L);
             check("ordinary take", 64L, total(menu.getCarried()));
             check("ordinary rest", 836L, sum(chest));
+            outputs(level, player);
         }
+    }
+
+    /** Taking from an output slot has to cost what a click on it costs. */
+    private void outputs(ServerLevel level, FakePlayer player) throws Exception {
+        ContainerLevelAccess access = ContainerLevelAccess.create(level, BlockPos.ZERO);
+        CraftingMenu table = new CraftingMenu(6, player.getInventory(), access);
+        player.containerMenu = table;
+        table.getSlot(1).set(new ItemStack(Items.OAK_LOG, 3));
+        for (int i = 1; i <= 3; i++) {
+            takeSlot(player, 6, 0, 64L);
+            check("planks after craft " + i, 4L * i, total(table.getCarried()));
+            check("logs after craft " + i, 3L - i, total(table.getSlot(1).getItem()));
+        }
+        takeSlot(player, 6, 0, 64L);
+        check("no logs, no planks", 12L, total(table.getCarried()));
+        table.setCarried(new ItemStack(Items.STICK));
+        table.getSlot(1).set(new ItemStack(Items.OAK_LOG));
+        takeSlot(player, 6, 0, 64L);
+        check("another item on the cursor: nothing taken", 1L, total(table.getSlot(1).getItem()));
+        check("and the result stays", 4L, total(table.getSlot(0).getItem()));
+        table.setCarried(ItemStack.EMPTY);
+
+        SimpleContainer furnace = new SimpleContainer(3);
+        FurnaceMenu smelting = new FurnaceMenu(7, player.getInventory(), furnace, new SimpleContainerData(4));
+        player.containerMenu = smelting;
+        furnace.setItem(2, new ItemStack(Items.IRON_INGOT, 1000));
+        takeSlot(player, 7, 2, 64L);
+        check("part of a furnace output", 64L, total(smelting.getCarried()));
+        check("rest of a furnace output", 936L, total(furnace.getItem(2)));
+
+        AnvilMenu anvil = new AnvilMenu(8, player.getInventory(), access);
+        player.containerMenu = anvil;
+        ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+        worn.setDamageValue(200);
+        anvil.getSlot(0).set(worn);
+        anvil.getSlot(1).set(new ItemStack(Items.IRON_INGOT));
+        takeSlot(player, 8, 2, 1L);
+        check("anvil without levels gives nothing", true, anvil.getCarried().isEmpty());
+        player.giveExperienceLevels(30);
+        takeSlot(player, 8, 2, 1L);
+        check("anvil with levels", 1L, total(anvil.getCarried()));
+        check("anvil takes levels", true, player.experienceLevel < 30);
+        check("anvil uses its inputs", true, anvil.getSlot(0).getItem().isEmpty() && anvil.getSlot(1).getItem().isEmpty());
+
+        MerchantOffers offers = new MerchantOffers();
+        offers.add(new MerchantOffer(new ItemStack(Items.EMERALD, 2), new ItemStack(Items.BREAD, 6), 10, 0, 0));
+        ClientSideMerchant trader = new ClientSideMerchant(player);
+        trader.overrideOffers(offers);
+        MerchantMenu trade = new MerchantMenu(9, player.getInventory(), trader);
+        player.containerMenu = trade;
+        trade.getSlot(0).set(new ItemStack(Items.EMERALD, 5));
+        takeSlot(player, 9, 2, 64L);
+        check("trade gives", 6L, total(trade.getCarried()));
+        check("trade costs", 3L, total(trade.getSlot(0).getItem()));
     }
 
     static void takeSlot(FakePlayer player, int containerId, int slot, long amount) throws Exception {
