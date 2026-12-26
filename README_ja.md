@@ -42,7 +42,8 @@ Minecraft Forge 1.20.1用の、PORTB氏の[Bigger Stacks](https://codeberg.org/P
   `Long stacks in item handlers of other mods`を`false`にしてください。
 
 本家からの修正点: スタック上限が約3,300万を超えると、転送速度などの計算がintをあふれていました
-（最大値ではRefined Storageのスタックアップグレードが1回1個になる）。
+（最大値ではRefined Storageのスタックアップグレードが1回1個になる）。また、Modular Routersのルーターを壊すと中身が10〜30個ずつ
+別々に落ち、大きなスタックでは数千万体のアイテムになっていたため、1体にまとめました。
 
 ## ビルド
 

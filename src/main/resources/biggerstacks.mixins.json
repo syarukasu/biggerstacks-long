@@ -12,6 +12,7 @@
     "compat.ae2.MEStorageMenuMixin",
     "compat.betterbundles.SizedBundleItemMixin",
     "compat.modularrouters.CompiledModuleMixin",
+    "compat.modularrouters.InventoryUtilsMixin",
     "compat.modularrouters.ModularRouterBlockEntityMixin",
     "compat.modularrouters.ModularRoutersStackUpgradeMixin",
     "compat.refinedstorage.UpgradeItemHandlerMixin",
