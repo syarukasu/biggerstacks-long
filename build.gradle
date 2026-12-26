@@ -1,0 +1,66 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'org.spongepowered.mixin' version '0.7.38'
+}
+
+group = 'portb'
+version = "${upstreamVersion}-long.${forkVersion}"
+
+base {
+    archivesName = 'biggerstacks-long'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+}
+
+mixin {
+    add sourceSets.main, 'biggerstacks.refmap.json'
+    config 'biggerstacks.mixins.json'
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+// Upstream's own libraries, byte for byte as shipped in the upstream release (their Maven is not mirrored).
+def nested = files(fileTree('libs/jarjar') { include '*.jar' })
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.20'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    implementation nested
+
+    // Targets of the compat mixins, by Modrinth version id (Forge and Fabric builds share version numbers). Never bundled.
+    compileOnly fg.deobf('maven.modrinth:ae2:QRpVsqDI') { transitive = false }
+    compileOnly fg.deobf('maven.modrinth:refined-storage:ZITLFjjf') { transitive = false }
+    compileOnly fg.deobf('maven.modrinth:sophisticated-core:3dXsmvqj') { transitive = false }
+    compileOnly fg.deobf('maven.modrinth:modular-routers:3QDNtJUd') { transitive = false }
+    compileOnly fg.deobf('maven.modrinth:betterbundles:kyTHW4Hv') { transitive = false }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    from('libs/jarjar') { into 'META-INF/jarjar' }
+    from('LICENSE', 'NOTICE.md')
+    manifest {
+        attributes([
+            'Specification-Title'   : 'biggerstacks',
+            'Implementation-Title'  : project.name,
+            'Implementation-Version': project.version
+        ])
+    }
+}

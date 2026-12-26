@@ -1,0 +1,52 @@
+{
+  "jars": [
+    {
+      "identifier": {
+        "group": "portb",
+        "artifact": "BiggerStacksConfigLib"
+      },
+      "version": {
+        "range": "[2026.02.25]",
+        "artifactVersion": "2026.02.25"
+      },
+      "path": "META-INF/jarjar/BiggerStacksConfigLib-2026.02.25.jar",
+      "isObfuscated": false
+    },
+    {
+      "identifier": {
+        "group": "portb",
+        "artifact": "BiggerStacksTransformerLib"
+      },
+      "version": {
+        "range": "[2026.02.24]",
+        "artifactVersion": "2026.02.24"
+      },
+      "path": "META-INF/jarjar/BiggerStacksTransformerLib-2026.02.24.jar",
+      "isObfuscated": false
+    },
+    {
+      "identifier": {
+        "group": "portb",
+        "artifact": "SimpleLoggerWrapper"
+      },
+      "version": {
+        "range": "[1.0]",
+        "artifactVersion": "1.0"
+      },
+      "path": "META-INF/jarjar/SimpleLoggerWrapper-1.0.jar",
+      "isObfuscated": false
+    },
+    {
+      "identifier": {
+        "group": "com.thoughtworks.xstream",
+        "artifact": "xstream"
+      },
+      "version": {
+        "range": "[1.4.21]",
+        "artifactVersion": "1.4.21"
+      },
+      "path": "META-INF/jarjar/xstream-1.4.21.jar",
+      "isObfuscated": false
+    }
+  ]
+}
