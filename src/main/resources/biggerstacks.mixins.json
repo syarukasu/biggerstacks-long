@@ -75,6 +75,7 @@
     "compat.ae2.AEBaseScreenMixin",
     "compat.ae2.NumberEntryWidgetMixin",
     "compat.ae2.SetStockAmountScreenMixin",
+    "compat.ae2.SlotCountMixin",
     "longstack.client.CreativeScreenMixin",
     "longstack.client.MultiPlayerGameModeMixin"
   ],

@@ -31,6 +31,7 @@ public abstract class FriendlyByteBufLongMixin {
         long overflow = ((FriendlyByteBuf) (Object) this).readVarLong();
         ItemStack stack = cir.getReturnValue();
         if (overflow > 0 && stack.getCount() == LongStacks.WINDOW) {
+            // Not limited here: a client has to know what is really in a slot, even if the limit was lowered since.
             LongStacks.grow(stack, overflow);
         }
     }

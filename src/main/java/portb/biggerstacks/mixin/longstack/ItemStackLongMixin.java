@@ -69,11 +69,15 @@ public abstract class ItemStackLongMixin implements LongStackAccess {
     @Inject(method = "copy", at = @At("RETURN"))
     private void rememberOrigin(CallbackInfoReturnable<ItemStack> cir) {
         StackData data = biggerstacks$data;
-        if (data == null || (data.overflow <= 0 && data.origin == null) || cir.getReturnValue() == ItemStack.EMPTY) {
+        if (data == null || cir.getReturnValue() == ItemStack.EMPTY) {
+            return;
+        }
+        ItemStack origin = data.overflow > 0 ? (ItemStack) (Object) this : data.origin();
+        if (origin == null) {
             return;
         }
         StackData copy = new StackData();
-        copy.origin = data.overflow > 0 ? (ItemStack) (Object) this : data.origin;
+        copy.setOrigin(origin);
         copy.originOverflow = data.overflow > 0 ? data.overflow : data.originOverflow;
         ((LongStackAccess) (Object) cir.getReturnValue()).biggerstacks$setData(copy);
     }

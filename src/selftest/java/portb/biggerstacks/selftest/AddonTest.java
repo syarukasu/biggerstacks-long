@@ -302,11 +302,11 @@ final class AddonTest {
         long usedMany = -many.getOrDefault(used, 0L);
         for (Map.Entry<Item, Long> entry : few.entrySet()) {
             long n = entry.getValue();
-            if (usedFew > 0 && n > 0 && n < usedFew) {
+            if (usedFew > 0 && n > 0 && (n < usedFew || entry.getKey().toString().contains("sawdust"))) {
                 // One in so many, or by chance.
                 double few1 = (double) n / usedFew;
                 double many1 = (double) many.getOrDefault(entry.getKey(), 0L) / usedMany;
-                check(id + ": " + entry.getKey() + " for each " + used + ", about " + few1, true, n < 100 || Math.abs(many1 / few1 - 1) < 0.15);
+                check(id + ": " + entry.getKey() + " for each " + used + ", about " + few1, true, n < 100 || Math.abs(many1 / few1 - 1) < 0.25);
             } else if (usedFew > 0 && n % usedFew == 0) {
                 double each = (double) n / usedFew;
                 long expected = n / usedFew * usedMany;

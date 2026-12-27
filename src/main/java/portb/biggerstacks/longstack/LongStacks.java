@@ -63,7 +63,7 @@ public final class LongStacks {
                 data = new StackData();
                 access.biggerstacks$setData(data);
             }
-            data.origin = null;
+            data.setOrigin(null);
             data.originOverflow = 0;
         }
         if (data != null) {
@@ -155,7 +155,7 @@ public final class LongStacks {
 
     private static boolean isCopyOf(ItemStack copy, ItemStack stack) {
         StackData data = access(copy).biggerstacks$getData();
-        return data != null && data.overflow == 0 && data.origin == stack && data.originOverflow == overflow(stack);
+        return data != null && data.overflow == 0 && data.origin() == stack && data.originOverflow == overflow(stack);
     }
 
     /** What a storage that copies the stacks it is given should keep instead of {@code old}. */
@@ -195,7 +195,8 @@ public final class LongStacks {
             return;
         }
         if (oldData != null && oldData.overflow > 0) {
-            if (data != null && data.origin == old && stack != ItemStack.EMPTY) {
+            if (data != null && data.origin() == old && stack != ItemStack.EMPTY) {
+                // Not what is left there now: the copy was made, and its count worked out, when it was this much.
                 long rest = data.originOverflow;
                 oldData.overflow = 0;
                 setTotal(stack, Math.max(0, access(stack).biggerstacks$getRawCount()) + rest);

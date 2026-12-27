@@ -7,10 +7,12 @@
 
 package portb.biggerstacks.event;
 
+import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import portb.biggerstacks.Constants;
 import portb.biggerstacks.config.StackSizeRules;
 import portb.biggerstacks.net.ClientboundRulesUpdatePacket;
@@ -30,8 +32,16 @@ public class ServerLifecycleHandler {
    }
 
    private void notifyClientsOfConfigChange(RuleSet ruleSet) {
-      StackSizeRules.setRuleSet(ruleSet);
-      PacketHandler.INSTANCE.send(PacketDistributor.ALL.noArg(), new ClientboundRulesUpdatePacket(ruleSet));
+      Runnable update = () -> {
+         StackSizeRules.setRuleSet(ruleSet);
+         PacketHandler.INSTANCE.send(PacketDistributor.ALL.noArg(), new ClientboundRulesUpdatePacket(ruleSet));
+      };
+      MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+      if (server != null) {
+         server.execute(update);
+      } else {
+         update.run();
+      }
    }
 
    @SubscribeEvent(

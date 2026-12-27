@@ -49,7 +49,8 @@ public abstract class AEBaseMenuMixin extends AbstractContainerMenu {
             }
         }
         if (rest < total) {
-            LongStacks.take(slot, total - rest);
+            ItemStack taken = LongStacks.take(slot, total - rest);
+            slot.onTake(player, taken);
             broadcastChanges();
             cir.setReturnValue(ItemStack.EMPTY);
         }
@@ -63,10 +64,16 @@ public abstract class AEBaseMenuMixin extends AbstractContainerMenu {
             return;
         }
         if (slot.mayPickup(player)) {
+            ItemStack prototype = slot.getItem().copy();
+            long before = LongStacks.total(slot.getItem());
             ItemStack taken = LongStacks.take(slot, Long.MAX_VALUE);
             player.getInventory().add(taken);
+            long remaining = LongStacks.total(taken);
             if (!taken.isEmpty()) {
                 slot.set(taken);
+            }
+            if (remaining < before) {
+                slot.onTake(player, LongStacks.copyWithTotal(prototype, before - remaining));
             }
             broadcastChanges();
         }

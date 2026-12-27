@@ -10,7 +10,9 @@ package portb.biggerstacks.longstack;
 import com.thoughtworks.xstream.converters.ConversionException;
 import com.thoughtworks.xstream.converters.SingleValueConverter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalLong;
 import portb.configlib.ConfigLib;
 import portb.configlib.template.TemplateOptions;
@@ -23,6 +25,7 @@ import portb.configlib.xml.Rule;
  */
 public final class StackSizes {
     private static final List<Long> LARGE = new ArrayList<>();
+    private static final Map<Long, Integer> LARGE_INDEX = new HashMap<>();
 
     private StackSizes() {
     }
@@ -31,16 +34,22 @@ public final class StackSizes {
         if (size <= LongStacks.WINDOW) {
             return (int) size;
         }
-        int index = LARGE.indexOf(size);
-        if (index < 0) {
-            index = LARGE.size();
-            LARGE.add(size);
+        Integer existing = LARGE_INDEX.get(size);
+        if (existing != null) {
+            return -existing - 1;
         }
+        int index = LARGE.size();
+        LARGE.add(size);
+        LARGE_INDEX.put(size, index);
         return -index - 1;
     }
 
     public static synchronized long decode(int stored) {
-        return stored >= 0 ? stored : LARGE.get(-stored - 1);
+        if (stored >= 0) {
+            return stored;
+        }
+        int index = -stored - 1;
+        return index >= 0 && index < LARGE.size() ? LARGE.get(index) : LongStacks.WINDOW;
     }
 
     /** What int code sees of a stored size. */
