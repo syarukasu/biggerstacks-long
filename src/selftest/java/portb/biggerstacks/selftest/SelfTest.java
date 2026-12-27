@@ -150,6 +150,9 @@ public final class SelfTest {
         if (Boolean.getBoolean("biggerstacks.selftest.addons")) {
             step(() -> rules(level));
             step(() -> AddonTest.run(level, new BlockPos(level.getSharedSpawnPos().getX() + 8, 200, level.getSharedSpawnPos().getZ())));
+            if (System.getProperty("biggerstacks.selftest.shard", "0").startsWith("0")) {
+                step(() -> SharingTest.factories(level, new BlockPos(level.getSharedSpawnPos().getX() + 8, 200, level.getSharedSpawnPos().getZ())));
+            }
             step(() -> AddonTest.astral(level, new BlockPos(level.getSharedSpawnPos().getX() + 8, 200, level.getSharedSpawnPos().getZ())));
             finish(event.getServer());
             return;

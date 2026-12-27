@@ -44,8 +44,9 @@ Going back to upstream is possible, but every stack above 1,073,741,823 is cut d
 
 - Pipes and machines move up to 1,073,741,823 items at a time and can fill a slot beyond that.
 - AE2 (storage buses, pattern providers) sees the full amount in the storages above and moves long amounts in one step.
-- Machines of Mekanism Extras, Evolved Mekanism, Mekanism: More Machine and Astral Mekanism & Energistics work too: slots of
-  Mekanism's own kinds hold longs, factories with slots of their own about 1,073,741,823 or up to an int, and their auto-sort loses nothing.
+- Machines of Mekanism Extras, Evolved Mekanism, Mekanism: More Machine and Astral Mekanism & Energistics work too: their input
+  and output slots hold longs, and auto-sort keeps every item even if the slots of a factory with 256 processes hold more than a
+  long together.
 - Mekanism's bins keep their own capacity per tier, which its config sets.
 - A shift click on the output of a crafting table or stonecutter is one calculation, however many ingredients there are.
   Recipes that cannot be calculated stop after 2,304 crafts per click. JEI's shift click on "+" moves all at once, up to 1,073,741,823 per slot.
