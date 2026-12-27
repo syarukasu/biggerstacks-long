@@ -42,7 +42,7 @@ Minecraft Forge 1.20.1用の、PORTB氏の[Bigger Stacks](https://codeberg.org/P
 
 - パイプや機械が1回に運べるのは1,073,741,823個までで、それを繰り返してスロットを窓より上まで満たせます。
 - AE2（ストレージバス、パターンプロバイダー）からは、上の表の入れ物の全量が見え、longの個数を一度に動かせます。
-- Mekanism Extras、Evolved Mekanism、Mekanism: More Machine、Astral Mekanism & Energisticsの機械にも対応しています。Mekanismと同じ種類のスロットはlong、独自スロットのファクトリーは本家と同じ1,073,741,823前後までで、自動振り分けで個数が失われることはありません。
+- Mekanism Extras、Evolved Mekanism、Mekanism: More Machine、Astral Mekanism & Energisticsの機械にも対応しています。入力・出力スロットはlongで、256レーンのファクトリーで合計がlongを超えても、自動振り分けで個数は1個も変わりません。
 - Mekanismのビンは、Mekanismの設定で決まる階級ごとの容量のままです。
 - 作業台・石切台のShiftクリックは、材料が何兆個あっても一度の計算で終わります。まとめて計算できない特殊なレシピは1クリック2,304回までです。JEIのShift＋「＋」も一度に移します（1マス1,073,741,823個まで）。
 - AE2、MekanismのQIO、Tom's Storage、Integrated Terminalsのクラフト端末のShiftクリックは、1回で完成品1,024個までです（1個ずつネットワークを調べるため）。

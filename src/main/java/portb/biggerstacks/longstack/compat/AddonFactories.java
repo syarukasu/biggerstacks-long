@@ -10,6 +10,7 @@ package portb.biggerstacks.longstack.compat;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -46,22 +47,7 @@ public final class AddonFactories {
         if (inputs == null) {
             return tooMuchForAnInt(factory);
         }
-        long total = 0;
-        boolean overflow = false;
-        for (BasicInventorySlot slot : inputs) {
-            overflow |= LongStacks.hasOverflow(slot.getStack());
-            total += slot.getStack().getCount();
-        }
-        if (!overflow && total <= Integer.MAX_VALUE) {
-            return false;
-        }
-        boolean[] done = new boolean[inputs.size()];
-        for (int i = 0; i < done.length; i++) {
-            if (!done[i] && !inputs.get(i).isEmpty()) {
-                share(inputs, i, done);
-            }
-        }
-        return true;
+        return sort(inputs);
     }
 
     /** For a factory of an unknown build: its own sort may go on, unless it would throw items away. */
@@ -80,23 +66,37 @@ public final class AddonFactories {
         return total > Integer.MAX_VALUE;
     }
 
-    private static void share(List<BasicInventorySlot> inputs, int first, boolean[] done) {
-        ItemStack kind = LongStacks.copyWithTotal(inputs.get(first).getStack(), 1);
-        List<BasicInventorySlot> slots = new ArrayList<>();
+    /** The same for factories that only have a list of slots, such as Astral Mekanism's with up to 256 processes. */
+    public static boolean sort(List<? extends BasicInventorySlot> inputs) {
         long total = 0;
-        for (int i = first; i < done.length; i++) {
-            ItemStack stack = inputs.get(i).getStack();
-            if (!done[i] && LongStorage.canStack(kind, stack)) {
-                done[i] = true;
-                slots.add(inputs.get(i));
-                long count = LongStacks.total(stack);
-                if (count > Long.MAX_VALUE - total) {
-                    return; // more than a long in all: there is no point in sorting full slots
-                }
-                total += count;
+        boolean overflow = false;
+        for (BasicInventorySlot slot : inputs) {
+            overflow |= LongStacks.hasOverflow(slot.getStack());
+            total += slot.getStack().getCount();
+        }
+        if (!overflow && total <= Integer.MAX_VALUE) {
+            return false;
+        }
+        boolean[] done = new boolean[inputs.size()];
+        for (int i = 0; i < done.length; i++) {
+            if (!done[i] && !inputs.get(i).isEmpty()) {
+                share(inputs, i, done);
             }
         }
-        for (int i = 0; i < done.length; i++) {
+        return true;
+    }
+
+    private static void share(List<? extends BasicInventorySlot> inputs, int first, boolean[] done) {
+        ItemStack kind = LongStacks.copyWithTotal(inputs.get(first).getStack(), 1);
+        List<BasicInventorySlot> slots = new ArrayList<>();
+        for (int i = first; i < done.length; i++) {
+            if (!done[i] && LongStorage.canStack(kind, inputs.get(i).getStack())) {
+                done[i] = true;
+                slots.add(inputs.get(i));
+            }
+        }
+        BigInteger total = SlotSharing.total(slots);
+        for (int i = 0; i < done.length && total.compareTo(BigInteger.valueOf(slots.size())) > 0; i++) {
             BasicInventorySlot slot = inputs.get(i);
             // The slot asks the factory whether this process can use the item.
             if (!done[i] && slot.isEmpty() && slot.insertItem(kind, Action.SIMULATE, AutomationType.INTERNAL).isEmpty()) {
@@ -104,19 +104,7 @@ public final class AddonFactories {
                 slots.add(slot);
             }
         }
-        long share = total / slots.size();
-        long rest = total % slots.size();
-        for (BasicInventorySlot slot : slots) {
-            if (share >= MekanismSlots.limit(slot, kind)) {
-                return; // all but full
-            }
-        }
-        for (BasicInventorySlot slot : slots) {
-            long amount = rest-- > 0 ? share + 1 : share;
-            if (LongStacks.total(slot.getStack()) != amount) {
-                slot.setStack(LongStacks.copyWithTotal(kind, amount));
-            }
-        }
+        SlotSharing.share(slots, kind, 1);
     }
 
     private static List<BasicInventorySlot> inputs(Object factory) {

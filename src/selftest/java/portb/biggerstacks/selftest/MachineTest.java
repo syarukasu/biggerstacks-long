@@ -74,6 +74,7 @@ final class MachineTest {
             }
         }
         if (ModList.get().isLoaded("mekanism")) {
+            SharingTest.run();
             MekanismTest.run(level, pos, player);
             MekanismTest.allMachines(level, pos);
             MekanismTest.otherMachines(level, pos);

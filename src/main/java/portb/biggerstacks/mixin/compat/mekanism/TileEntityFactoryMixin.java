@@ -7,6 +7,7 @@
 
 package portb.biggerstacks.mixin.compat.mekanism;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.api.inventory.IInventorySlot;
@@ -22,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import portb.biggerstacks.longstack.LongStacks;
 import portb.biggerstacks.longstack.LongStorage;
+import portb.biggerstacks.longstack.compat.SlotSharing;
 
 /**
  * A factory's auto-sort adds up its input slots in an int. This one takes over when they hold more than the window.
@@ -71,26 +73,19 @@ public abstract class TileEntityFactoryMixin {
         TileEntityFactory.ProcessInfo source = processInfoSlots[first];
         ItemStack kind = LongStacks.copyWithTotal(source.inputSlot().getStack(), 1);
         List<FactoryInputInventorySlot> slots = new ArrayList<>();
-        long total = 0;
-        boolean countable = true;
         for (int i = first; i < processInfoSlots.length; i++) {
-            ItemStack stack = processInfoSlots[i].inputSlot().getStack();
-            if (!done[i] && LongStorage.canStack(kind, stack)) {
+            if (!done[i] && LongStorage.canStack(kind, processInfoSlots[i].inputSlot().getStack())) {
                 done[i] = true;
                 slots.add(processInfoSlots[i].inputSlot());
-                long count = LongStacks.total(stack);
-                countable &= count <= Long.MAX_VALUE - total;
-                total += count;
             }
         }
-        if (!countable) {
-            return; // more than a long in all: there is no point in sorting full slots
-        }
 
-        ItemStack input = LongStacks.copyWithTotal(kind, Math.min(total, LongStacks.WINDOW));
+        BigInteger total = SlotSharing.total(slots);
+        ItemStack input = LongStacks.copyWithTotal(kind, total.min(BigInteger.valueOf(LongStacks.WINDOW)).longValueExact());
         MekanismRecipe recipe = getRecipeForInput(source.process(), input, source.outputSlot(), source.secondaryOutputSlot(), true);
         int needed = recipe == null ? 1 : Math.max(1, getNeededInput(recipe, input));
-        for (int i = 0; i < processInfoSlots.length && slots.size() < total / needed; i++) {
+        BigInteger recipes = total.divide(BigInteger.valueOf(needed));
+        for (int i = 0; i < processInfoSlots.length && recipes.compareTo(BigInteger.valueOf(slots.size())) > 0; i++) {
             TileEntityFactory.ProcessInfo process = processInfoSlots[i];
             if (!done[i] && process.inputSlot().isEmpty()
                     && inputProducesOutput(process.process(), kind, process.outputSlot(), process.secondaryOutputSlot(), true)) {
@@ -98,32 +93,6 @@ public abstract class TileEntityFactoryMixin {
                 slots.add(process.inputSlot());
             }
         }
-        if (slots.size() < 2) {
-            return;
-        }
-
-        long share = total / slots.size();
-        share -= share % needed;
-        long rest = total - share * slots.size();
-        if (share > LongStacks.limit(kind) - needed) {
-            return; // all but full
-        }
-        for (FactoryInputInventorySlot slot : slots) {
-            long more = Math.min(rest, needed);
-            rest -= more;
-            long amount = share + more;
-            ItemStack stack = slot.getStack();
-            if (LongStacks.total(stack) == amount) {
-                continue;
-            }
-            if (amount <= 0) {
-                slot.setStackUnchecked(ItemStack.EMPTY);
-            } else if (stack.isEmpty()) {
-                slot.setStackUnchecked(LongStacks.copyWithTotal(kind, amount));
-            } else {
-                LongStacks.setTotal(stack, amount);
-                slot.onContentsChanged();
-            }
-        }
+        SlotSharing.share(slots, kind, needed);
     }
 }

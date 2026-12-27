@@ -26,6 +26,34 @@ public final class MekanismSlots {
     private static final Set<Class<?>> LONG_SLOTS = Set.of(
             BasicInventorySlot.class, InputInventorySlot.class, OutputInventorySlot.class, FactoryInputInventorySlot.class);
 
+    // The same slots of add-ons, which made classes of their own for pages or for limits by tier.
+    private static final Set<String> ADDON_SLOTS = Set.of(
+            "astral_mekanism.block.blockentity.elements.slot.paged.PagedBasicInventorySlot",
+            "astral_mekanism.block.blockentity.elements.slot.paged.PagedInputInventorySlot",
+            "astral_mekanism.block.blockentity.elements.slot.paged.PagedOutputInventorySlot",
+            "com.jerry.mekaf.common.inventory.slot.AdvancedFactoryInputInventorySlot",
+            "com.jerry.mekmm.common.inventory.slot.MoreMachineFactoryInputInventorySlot",
+            "com.jerry.mekanism_extras.common.inventory.slot.ExtraFactoryInputInventorySlot",
+            "com.jerry.mekanism_extras.common.inventory.slot.ExtraFactoryOutputInventorySlot",
+            "com.jerry.mekanism_extras.common.inventory.slot.StackableInputInventorySlot",
+            "com.jerry.mekanism_extras.common.integration.mekaf.inventory.slot.ExtraAdvancedFactoryInputInventorySlot",
+            "com.jerry.mekanism_extras.common.integration.mekaf.inventory.slot.ExtraAdvancedFactoryOutputInventorySlot",
+            "com.jerry.mekanism_extras.common.integration.mekmm.inventory.slot.ExtraMoreMachineFactoryInputInventorySlot",
+            "com.jerry.mekanism_extras.common.integration.mekmm.inventory.slot.ExtraMoreMachineFactoryOutputInventorySlot",
+            "io.github.masyumero.emextras.common.inventory.slot.EMExtraFactoryInputInventorySlot",
+            "io.github.masyumero.emextras.common.inventory.slot.EMExtraFactoryOutputInventorySlot",
+            "io.github.masyumero.emextras.common.integration.mekaf.inventory.slot.EMExtraAdvancedFactoryInputInventorySlot",
+            "io.github.masyumero.emextras.common.integration.mekaf.inventory.slot.EMExtraAdvancedFactoryOutputInventorySlot",
+            "io.github.masyumero.emextras.common.integration.mekmm.inventory.slot.EMExtraMoreMachineFactoryInputInventorySlot",
+            "io.github.masyumero.emextras.common.integration.mekmm.inventory.slot.EMExtraMoreMachineFactoryOutputInventorySlot");
+
+    private static final ClassValue<Boolean> IS_LONG = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return LONG_SLOTS.contains(type) || ADDON_SLOTS.contains(type.getName());
+        }
+    };
+
     private MekanismSlots() {
     }
 
@@ -37,12 +65,22 @@ public final class MekanismSlots {
     }
 
     public static boolean isLong(IInventorySlot slot) {
-        return LONG_SLOTS.contains(slot.getClass());
+        return IS_LONG.get(slot.getClass());
     }
 
     public static long limit(BasicInventorySlot slot, ItemStack stack) {
         int visible = slot.getLimit(stack);
         return visible >= LongStacks.WINDOW && isLong(slot) ? Math.max(visible, LongStacks.limit(stack)) : visible;
+    }
+
+    /** For machines that empty a slot after they used what getCount() shows: the rest stays. */
+    public static void useVisible(BasicInventorySlot slot) {
+        if (LongStacks.hasOverflow(slot.getStack())) {
+            slot.getStack().setCount(0);
+            slot.onContentsChanged();
+        } else {
+            slot.setEmpty();
+        }
     }
 
     /** How many items fit into a slot of a menu, if the stack may go there at all. */

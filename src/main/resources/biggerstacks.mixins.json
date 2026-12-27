@@ -23,6 +23,8 @@
     "compat.betterbundles.SizedBundleItemMixin",
     "compat.astral_mekanism.AssemblicatorMixin",
     "compat.astral_mekanism.MatterCondenserMixin",
+    "compat.astral_mekanism.ProgressFactoryMixin",
+    "compat.astral_mekanism.SortableStorageMixin",
     "compat.fastbench.FastBenchUtilMixin",
     "compat.integratedterminals.ShiftClickOutputMixin",
     "compat.jei.RecipeTransferMixin",

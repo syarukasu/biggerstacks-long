@@ -138,22 +138,26 @@ final class AddonTest {
         return tested > 0;
     }
 
-    private static void sort(TileEntityMekanism tile) {
+    /** @return whether the machine can sort at all */
+    static boolean sort(TileEntityMekanism tile) {
+        boolean sorts = false;
         for (Class<?> type = tile.getClass(); type != TileEntityMekanism.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 if (field.getName().equals("sorting") && field.getType() == boolean.class) {
                     try {
                         field.setAccessible(true);
                         field.setBoolean(tile, true);
+                        sorts = true;
                     } catch (IllegalAccessException impossible) {
                         throw new IllegalStateException(impossible);
                     }
                 }
             }
         }
+        return sorts;
     }
 
-    private static void tick(ServerLevel level, BlockPos pos, TileEntityMekanism tile, int ticks, boolean energy) {
+    static void tick(ServerLevel level, BlockPos pos, TileEntityMekanism tile, int ticks, boolean energy) {
         for (int i = 0; i < ticks; i++) {
             if (energy) {
                 tile.getEnergyContainers(null).forEach(container -> container.setEnergy(container.getMaxEnergy()));

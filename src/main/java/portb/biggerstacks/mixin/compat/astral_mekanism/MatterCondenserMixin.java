@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import portb.biggerstacks.longstack.LongStacks;
+import portb.biggerstacks.longstack.compat.MekanismSlots;
 
 /** The condenser gets power for what getCount() shows, so it may use no more than that at once. */
 @Pseudo
@@ -20,11 +20,6 @@ import portb.biggerstacks.longstack.LongStacks;
 public abstract class MatterCondenserMixin {
     @Redirect(method = "processItem", at = @At(value = "INVOKE", target = "Lmekanism/common/inventory/slot/InputInventorySlot;setEmpty()V"))
     private void useVisible(InputInventorySlot slot) {
-        if (LongStacks.hasOverflow(slot.getStack())) {
-            slot.getStack().setCount(0);
-            slot.onContentsChanged();
-        } else {
-            slot.setEmpty();
-        }
+        MekanismSlots.useVisible(slot);
     }
 }
