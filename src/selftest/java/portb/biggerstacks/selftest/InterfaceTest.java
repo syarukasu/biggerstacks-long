@@ -129,6 +129,21 @@ final class InterfaceTest {
         level.removeBlock(pos, false);
     }
 
+    interface MenuTest {
+        void run(net.minecraft.world.inventory.AbstractContainerMenu menu) throws Exception;
+    }
+
+    /** An interface with a long stack in it, for mods that sort its slots. */
+    static void sorting(ServerLevel level, BlockPos pos, FakePlayer player, MenuTest test) throws Exception {
+        MachineTest.clear(level, pos);
+        InterfaceBlockEntity be = (InterfaceBlockEntity) MachineTest.place(level, pos, "ae2:interface");
+        be.getInterfaceLogic().getStorage().setStack(2, new GenericStack(AEItemKey.of(Items.STONE), BIG));
+        be.getInterfaceLogic().getStorage().setStack(4, new GenericStack(AEItemKey.of(Items.STONE), W));
+        test.run(new InterfaceMenu(InterfaceMenu.TYPE, 75, player.getInventory(), be));
+        be.getInterfaceLogic().getStorage().clear();
+        MachineTest.clear(level, pos);
+    }
+
     void connect() {
         var node = logic.getActionableNode();
         check("ae2:interface: has power", true, node != null && node.isPowered());

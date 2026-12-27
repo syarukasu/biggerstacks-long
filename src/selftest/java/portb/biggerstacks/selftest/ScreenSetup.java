@@ -50,6 +50,30 @@ final class ScreenSetup {
         }
     }
 
+    static void few(ServerPlayer player) {
+        ((Container) player.level().getBlockEntity(pos(player))).setItem(0, new ItemStack(Items.COBBLESTONE, 3));
+    }
+
+    static void unsorted(ServerPlayer player) {
+        Container chest = (Container) player.level().getBlockEntity(pos(player));
+        chest.clearContent();
+        chest.setItem(10, SelfTest.of(new ItemStack(Items.COBBLESTONE), 5_000_000_000_000L));
+        chest.setItem(12, SelfTest.of(new ItemStack(Items.COBBLESTONE), 3_000_000_000_000L));
+        chest.setItem(20, new ItemStack(Items.COBBLESTONE, 3));
+    }
+
+    /** Read from the menu, as a test on the client's thread cannot ask the level. */
+    static String chest(ServerPlayer player) {
+        long total = 0;
+        int stacks = 0;
+        for (int i = 0; i < 27; i++) {
+            ItemStack stack = player.containerMenu.getSlot(i).getItem();
+            total += SelfTest.total(stack);
+            stacks += stack.isEmpty() ? 0 : 1;
+        }
+        return (stacks == 1 ? "one stack" : stacks + " stacks") + " of " + total;
+    }
+
     static void placeTable(ServerPlayer player, String id) {
         player.closeContainer();
         player.getInventory().clearContent();

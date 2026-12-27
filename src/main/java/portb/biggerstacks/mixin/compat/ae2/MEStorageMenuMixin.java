@@ -23,6 +23,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import portb.biggerstacks.longstack.LongStacks;
@@ -61,6 +62,12 @@ public abstract class MEStorageMenuMixin extends AEBaseMenu {
         if (LongStacks.hasOverflow(input) && canInteractWithGrid() && isKeyVisible(AEItemKey.of(input))) {
             cir.setReturnValue(biggerstacks$insert(input));
         }
+    }
+
+    /** A creative player's middle click: the only place where this method sets a count. */
+    @Redirect(method = "handleNetworkInteraction", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setCount(I)V", remap = true))
+    private void duplicateFullStack(ItemStack stack, int count) {
+        LongStacks.setTotal(stack, count >= LongStacks.WINDOW ? Math.max(count, LongStacks.limit(stack)) : count);
     }
 
     @Unique
