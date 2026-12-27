@@ -140,14 +140,34 @@ public abstract class MenuClickMixin {
         return true;
     }
 
+    /** The end of a creative player's drag with the middle button, which fills every slot. */
+    @Unique
+    private boolean biggerstacks$clone(ItemStack cursor) {
+        if (LongStacks.limit(cursor) <= LongStacks.WINDOW) {
+            return false;
+        }
+        for (Slot slot : quickcraftSlots) {
+            if (AbstractContainerMenu.canItemQuickReplace(slot, cursor, true) && slot.mayPlace(cursor) && canDragTo(slot)) {
+                slot.setByPlayer(LongStacks.copyWithTotal(cursor, LongStorage.limit(slot, cursor)));
+            }
+        }
+        // Vanilla takes what it gave from the cursor, which is always more than was there.
+        setCarried(ItemStack.EMPTY);
+        resetQuickCraft();
+        return true;
+    }
+
     /** The end of a drag over several slots. */
     @Unique
     private boolean biggerstacks$drag() {
         ItemStack cursor = getCarried();
         long total = LongStacks.total(cursor);
         int size = quickcraftSlots.size();
-        if (cursor.isEmpty() || size < 2 || quickcraftType > 1) {
+        if (cursor.isEmpty() || size < 2) {
             return false;
+        }
+        if (quickcraftType == 2) {
+            return biggerstacks$clone(cursor);
         }
         long each = quickcraftType == 0 ? total / size : 1;
         boolean large = LongStacks.hasOverflow(cursor);

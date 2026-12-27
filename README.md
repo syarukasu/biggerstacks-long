@@ -53,7 +53,11 @@ Going back to upstream is possible, but every stack above 1,073,741,823 is cut d
 - A shift click in a crafting terminal of AE2, Mekanism's QIO, Tom's Storage or Integrated Terminals makes up to 1,024 items, as
   they look through the network for each of them.
 - Crafting tables work with FastWorkbench, too.
-- Shift click, number keys and middle click in the creative inventory give as many items as the rules allow.
+- Shift click, number keys and middle click in the creative inventory give as many items as the rules allow; so do a middle click
+  in an ME terminal and JEI's item list in cheat mode.
+- Mods that sort inventories do not lose items: what is in the menu is counted before and after a sort, and if the numbers differ
+  everything is put back and sorted by this mod instead. Sophisticated Backpacks and Storage are left unsorted if one kind of item
+  is more than an int can count.
 - With number shortening turned off, counts from 1,000,000 on are still shortened: `1M`.
 - AE2 terminals store a long stack from the cursor or by shift click in one go.
 - If another mod empties the cursor or a slot of the player after it handled the window only, the rest is given back.

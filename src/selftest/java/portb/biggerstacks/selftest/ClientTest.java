@@ -50,6 +50,13 @@ final class ClientTest {
                     this::afterMerge, minecraft::stop));
             return;
         }
+        if (System.getProperty("biggerstacks.selftest.sorters") != null) {
+            steps.add(this::openInventory);
+            steps.addAll(SorterMods.steps(this::onServer, this::serverPlayer, this::sameMenu));
+            steps.add(() -> minecraft.setScreen(null));
+            steps.add(minecraft::stop);
+            return;
+        }
         if (System.getProperty("biggerstacks.selftest.ae2only") != null) {
             steps.addAll(List.of(this::fill, this::openInventory));
             creativeSteps();
@@ -288,7 +295,88 @@ final class ClientTest {
                 () -> check("creative: placed in the hotbar", Long.MAX_VALUE, total(serverPlayer().getInventory().getItem(0))),
                 () -> check("creative: by number key", Long.MAX_VALUE, total(serverPlayer().getInventory().getItem(3))),
                 () -> minecraft.setScreen(null), () -> { }, () -> shot("creative_hotbar"),
-                () -> onServer(player -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)), () -> { }));
+                () -> { }));
+        middleClicks();
+        steps.addAll(List.of(() -> onServer(player -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)), () -> { }));
+    }
+
+    private long cursor() {
+        return total(minecraft.player.containerMenu.getCarried());
+    }
+
+    private void middle(int index) {
+        var screen = (AbstractContainerScreen<?>) minecraft.screen;
+        hover(screen, screen.getMenu().getSlot(index));
+    }
+
+    /** Every way to a full stack with the middle button, with the mouse itself. */
+    private void middleClicks() {
+        Runnable down = () -> button(GLFW.GLFW_MOUSE_BUTTON_MIDDLE, true);
+        Runnable up = () -> button(GLFW.GLFW_MOUSE_BUTTON_MIDDLE, false);
+        steps.addAll(List.of(() -> minecraft.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(minecraft.player, minecraft.player.connection.enabledFeatures(), false)), () -> { },
+                () -> middle(2), down, up, () -> check("middle click: list of items", Long.MAX_VALUE, cursor()), () -> minecraft.player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY),
+                () -> minecraft.setScreen(null), () -> { },
+                // A chest with three stones.
+                () -> onServer(player -> {
+                    ScreenSetup.placeBlock(player, "minecraft:chest");
+                    ScreenSetup.few(player);
+                }), () -> { }, () -> onServer(ScreenSetup::openBlock), () -> { }, () -> { }));
+        if (ModList.get().isLoaded("invtweaks")) {
+            // There the middle button sorts the chest.
+            for (int i = 0; i < 3; i++) {
+                String name = "middle click: Inventory Tweaks sorts the chest " + (i + 1);
+                steps.addAll(List.of(() -> onServer(ScreenSetup::unsorted), () -> { }, () -> middle(10), down, up, () -> { }, () -> { }, () -> { },
+                        () -> check(name, "one stack of 8000000000003", ScreenSetup.chest(serverPlayer())), () -> sameMenu(name)));
+            }
+        } else {
+            chestClicks(down, up);
+        }
+        otherClicks(down, up);
+    }
+
+    private void chestClicks(Runnable down, Runnable up) {
+        steps.addAll(List.of(() -> middle(0), down, up, () -> { },
+                () -> check("middle click: chest", Long.MAX_VALUE, cursor()), () -> check("middle click: chest, server", Long.MAX_VALUE, total(serverPlayer().containerMenu.getCarried())),
+                () -> middle(3), down, () -> middle(4), () -> middle(5), up, () -> { }, () -> { },
+                () -> check("middle drag: first slot", Long.MAX_VALUE, total(serverPlayer().containerMenu.getSlot(4).getItem())),
+                () -> check("middle drag: last slot", Long.MAX_VALUE, total(serverPlayer().containerMenu.getSlot(5).getItem())),
+                () -> sameMenu("middle drag")));
+    }
+
+    private void otherClicks(Runnable down, Runnable up) {
+        if (ModList.get().isLoaded("jei")) {
+            steps.addAll(List.of(() -> check("middle click: JEI's stack", Long.MAX_VALUE, jeiStack()), () -> onServer(player -> {
+                player.containerMenu.setCarried(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 5));
+                jeiPickup(player);
+            }), () -> { }, () -> { }, () -> check("middle click: JEI, server", Long.MAX_VALUE, total(serverPlayer().containerMenu.getCarried())),
+                    () -> check("middle click: JEI, client", Long.MAX_VALUE, cursor()), () -> onServer(player -> player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY)), () -> { }));
+        }
+        if (ModList.get().isLoaded("ae2")) {
+            steps.addAll(List.of(this::giveCell, () -> { }, this::openCell, () -> { }, () -> { }, this::hoverRepoSlot, down, up, () -> { }, () -> { },
+                    () -> check("middle click: ME terminal", Long.MAX_VALUE, cursor()),
+                    () -> check("middle click: ME terminal, server", Long.MAX_VALUE, total(serverPlayer().containerMenu.getCarried())),
+                    () -> onServer(player -> player.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY)), () -> { }, () -> minecraft.setScreen(null), () -> { }));
+        }
+    }
+
+    private static long jeiStack() {
+        try {
+            var copy = Class.forName("mezz.jei.gui.util.CommandUtil").getDeclaredMethod("copyWithSize", net.minecraft.world.item.ItemStack.class, int.class);
+            copy.setAccessible(true);
+            var one = new net.minecraft.world.item.ItemStack(Items.COBBLESTONE);
+            return total((net.minecraft.world.item.ItemStack) copy.invoke(null, one, one.getMaxStackSize()));
+        } catch (ReflectiveOperationException problem) {
+            throw new IllegalStateException(problem);
+        }
+    }
+
+    private static void jeiPickup(ServerPlayer player) {
+        try {
+            Class.forName("mezz.jei.common.util.ServerCommandUtil").getMethod("mousePickupItemStack", net.minecraft.world.entity.player.Player.class, net.minecraft.world.item.ItemStack.class)
+                    .invoke(null, player, portb.biggerstacks.longstack.LongStacks.copyWithTotal(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE), Long.MAX_VALUE));
+        } catch (ReflectiveOperationException problem) {
+            throw new IllegalStateException(problem);
+        }
     }
 
     private void creativeClick(int index, int button, ClickType type) {

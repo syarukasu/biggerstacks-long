@@ -27,6 +27,7 @@ import portb.biggerstacks.event.ServerEvents;
 import portb.biggerstacks.longstack.LostOverflow;
 import portb.biggerstacks.longstack.compat.Ae2Slots;
 import portb.biggerstacks.longstack.compat.MekanismSlots;
+import portb.biggerstacks.longstack.compat.SortGuard;
 import portb.biggerstacks.longstack.StackSizes;
 import portb.configlib.ConfigLib;
 import portb.configlib.IMCAPI;
@@ -45,6 +46,7 @@ public class BiggerStacks {
       MinecraftForge.EVENT_BUS.register(CommonModEvents.class);
       MinecraftForge.EVENT_BUS.register(CommonForgeEvents.class);
       MinecraftForge.EVENT_BUS.register(LostOverflow.class);
+      MinecraftForge.EVENT_BUS.register(SortGuard.class);
       FMLJavaModLoadingContext.get().getModEventBus().addListener(this::processIMC);
       ConfigLib.LOGGER = MyLoggerFactory.createMyLogger(LoggerFactory.getLogger(ConfigLib.class));
       StackSizes.install();
